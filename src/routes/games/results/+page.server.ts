@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import { listGames } from '$lib/server/games-api';
+import { resultsDuel } from '$lib/server/games/results-duel';
 import { rankingRows, submittedGameDates } from '$lib/server/games/result-visibility';
 import { preferredGamesFor, registeredGamePlayers } from '$lib/server/games/access';
 import { currentGameDate, firstGameDate as firstDate } from '$lib/server/games/results';
@@ -52,14 +53,14 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 
     const boards = histories.map((history, index) => {
         const game = selectedGames[index];
-        if (history.status === 'rejected') return { game, available: false, rows: [], progression: [] };
+        if (history.status === 'rejected') return { game, available: false, rows: [], progression: [], duel: null };
 
         const dayRecords = new Set<string>();
         const scoped = history.value.filter(record => {
             if (!profiles.has(record.user_id)) return false;
             const day = recordDate(record);
             if (day < firstDate || day > today) return false;
-            if (day.startsWith(year + '-')) dayRecords.add(day);
+            dayRecords.add(day);
             return inPeriod(day);
         });
         for (const day of dayRecords) calendar[day] = (calendar[day] ?? 0) + 1;
@@ -77,8 +78,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             player,
             totals: rankingPointProgression(attempts.get(player.id) ?? [], rangeStart, rangeEnd)
         }));
-        return { game, available: true, rows, progression };
+        const duel = selectedGames.length === 1 && url.searchParams.has('game')
+            ? resultsDuel(game, rows, viewerId ? profiles.get(viewerId) : undefined, scoped, visibleDates, period === 'daily',
+                url.searchParams.get('left'), url.searchParams.get('right'))
+            : null;
+        return { game, available: true, rows, progression, duel };
     });
 
-    return { firstDate, today, date, period, game, availableGames, calendar, boards, rangeStart, rangeEnd } as const;
+    return { firstDate, today, date, period, game, viewerId, availableGames, calendar, boards, rangeStart, rangeEnd } as const;
 };

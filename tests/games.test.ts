@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { denseRanks } from '../src/lib/utils/shared/ranking.ts';
 import { gameNotificationPuzzle } from '../src/lib/utils/game-notification.ts';
 import { gameResultSummary, isaacStatistics, pointProgression, wordleStatistics } from '../src/lib/utils/game-result-summary.ts';
 import { boardsByPoints, leaderboard, rankingPointProgression } from '../src/lib/utils/game-leaderboard.ts';
@@ -213,7 +214,7 @@ test('Wordle leaderboard converts guesses to points and shares ranks in date ord
         { id: 'early', points: 5, position: 2 },
         { id: 'late-same-day', points: 5, position: 2 },
         { id: 'late', points: 5, position: 2 },
-        { id: 'unsolved', points: 0, position: 5 }
+        { id: 'unsolved', points: 0, position: 3 }
     ]);
 });
 
@@ -258,4 +259,10 @@ test('ranking progression counts the best attempt per date and carries scores ac
         { date: '2026-11-17', points: 2 },
         { date: '2026-11-18', points: 6 }
     ], '2026-11-14', '2026-11-17'), [0, 0, 4, 4, 6]);
+});
+
+
+test('dense rankings advance once per distinct score after a large tie', () => {
+    assert.deepEqual(denseRanks([...Array<number>(15).fill(3), 2, 2, 1]),
+        [...Array<number>(15).fill(1), 2, 2, 3]);
 });

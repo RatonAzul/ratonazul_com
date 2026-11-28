@@ -1,4 +1,4 @@
-import { boolean, check, pgEnum, pgTable, primaryKey, serial, integer, text } from 'drizzle-orm/pg-core';
+import { boolean, check, pgEnum, pgTable, primaryKey, serial, integer, text, timestamp } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
 import { notificationGroups } from '../../utils/notification-groups';
 import { user } from './auth.schema';
@@ -68,3 +68,11 @@ export const gamePreference = pgTable('game_preference', {
     primaryKey({ columns: [table.userId, table.game] }),
     check('game_preference_known_game', sql`${table.game} in ('wordle', 'la-palabra-del-dia', 'isaaconnect')`)
 ]);
+export const legacyWordleUser = pgTable('legacy_wordle_user', {
+    id: integer('id').primaryKey(),
+    username: text('username').notNull(),
+    email: text('email').notNull(),
+    linkedUserId: text('linked_user_id').references(() => user.id, { onDelete: 'set null' }),
+    linkUpdatedBy: text('link_updated_by').references(() => user.id, { onDelete: 'set null' }),
+    linkUpdatedAt: timestamp('link_updated_at', { withTimezone: true })
+}, (table) => [check('legacy_wordle_user_positive_id', sql`${table.id} > 0`)]);

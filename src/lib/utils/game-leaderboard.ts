@@ -1,4 +1,5 @@
 import { recordDate, type GameRecord } from './games.ts';
+import { denseRanks } from './shared/ranking.ts';
 
 export function gamePoints(record: GameRecord) {
     return 'points' in record ? record.points : 7 - record.score;
@@ -46,11 +47,8 @@ export function leaderboard(gameResults: GameRecord[]) {
         left.reachedAt - right.reachedAt || left.id.localeCompare(right.id)
     );
 
-    let position = 0;
-    return ordered.map(({ id, points }, index) => {
-        if (ordered[index - 1]?.points !== points) position = index + 1;
-        return { id, points, position };
-    });
+    const positions = denseRanks(ordered.map(row => row.points));
+    return ordered.map(({ id, points }, index) => ({ id, points, position: positions[index] }));
 }
 
 export function rankingPointProgression(

@@ -1,4 +1,7 @@
 <script lang="ts">
+    import { goto } from '$app/navigation';
+    import { page } from '$app/state';
+    import DuelComparison from '$lib/components/games/DuelComparison.svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import GamesPageHeader from '$lib/components/games/GamesPageHeader.svelte';
     import MonthPicker from '$lib/components/shared/MonthPicker.svelte';
@@ -18,8 +21,21 @@
     function resultsHref(date: string, period: (typeof periods)[number]) {
         const query = new URLSearchParams({ date });
         if (period !== 'daily') query.set('tab', period);
-        if (data.game) query.set('game', data.game);
+        if (data.game) {
+            query.set('game', data.game);
+            for (const side of ['left', 'right']) {
+                const id = page.url.searchParams.get(side);
+                if (id) query.set(side, id);
+            }
+        }
         return `?${query}`;
+    }
+
+    function changeDuelPlayer(pair: readonly [{ id: string }, { id: string }], side: number, id: string) {
+        const url = new URL(page.url);
+        url.searchParams.set('left', side === 0 ? id : pair[0].id);
+        url.searchParams.set('right', side === 1 ? id : pair[1].id);
+        void goto(url, { noScroll: true, keepFocus: true });
     }
 
     function dayStatus(day: string) {
@@ -47,14 +63,15 @@
             {/each}
         </nav>
         <MonthPicker date={data.date} firstDate={data.firstDate} today={data.today} lastDate={data.today}
-            lastYear={Number(data.today.slice(0, 4))} id="standings-calendar" label="Results calendar"
+            continuous id="standings-calendar" label="Results calendar"
             compact yearInRange plainRange dayHref={day => resultsHref(day, data.period)}
             selection={data.period === 'weekly' ? 'week' : data.period === 'monthly' ? 'month' : 'day'} {dayStatus} />
         <SectionSeparator class="my-0!" />
 
-        <section class="flex flex-col gap-3" aria-labelledby="results-rankings">
-            <h2 id="results-rankings">rankings</h2>
-            <GameRankings boards={data.boards} period={data.period} date={data.date} {query} />
+        <section class="flex flex-col gap-3"
+            aria-labelledby={data.game ? 'ranking-' + data.game : 'results-rankings'}>
+            {#if !data.game}<h2 id="results-rankings">rankings</h2>{/if}
+            <GameRankings paginate rankingsHeading={Boolean(data.game)} boards={data.boards} period={data.period} date={data.date} {query} />
         </section>
 
         {#if data.period !== 'daily' && data.boards.length}
@@ -66,22 +83,36 @@
                     {#each data.boards as board, index (board.game)}
                         {@const name = games[board.game].name}
                         {#if index > 0}<SectionSeparator class="my-0! lg:hidden" />{/if}
-                        <section class="flex min-w-0 flex-col gap-2" aria-labelledby={'progression-' + board.game}>
-                            <h3 class="plain-h3 flex items-center gap-2" id={'progression-' + board.game}>
-                                <FilledSectionIcon icon={gameIcons[board.game]} color="aqua" compact />
-                                {name}
-                            </h3>
+                        <section class="flex min-w-0 flex-col gap-2" aria-labelledby={data.game ? undefined : 'progression-' + board.game}>
+                            {#if !data.game}
+                                <h3 class="plain-h3 flex items-center gap-2" id={'progression-' + board.game}>
+                                    <FilledSectionIcon icon={gameIcons[board.game]} color="aqua" compact />
+                                    {name}
+                                </h3>
+                            {/if}
                             {#if !board.available}
                                 <p class="subtitle">unable to load results.</p>
                             {:else if !board.rows.length}
                                 <p class="subtitle">no results in this period.</p>
                             {:else}
                                 <RankingProgression rows={board.progression} start={data.rangeStart} end={data.rangeEnd}
-                                    label={`${name} cumulative points`} />
+                                    viewerId={data.viewerId} label={`${name} cumulative points`} />
                             {/if}
                         </section>
                     {/each}
                 </div>
+            </section>
+        {/if}
+        {#if data.game && data.boards[0]?.available}
+            {@const duel = data.boards[0].duel}
+            <SectionSeparator class="my-0!" />
+            <section class="flex flex-col gap-3" aria-labelledby="results-duel">
+                <h2 id="results-duel">duel</h2>
+                {#if duel}
+                    <DuelComparison {...duel} selectPlayer={(side, id) => changeDuelPlayer(duel.pair, side, id)} />
+                {:else}
+                    <p class="subtitle">a duel needs two players with results in this period.</p>
+                {/if}
             </section>
         {/if}
     </div>

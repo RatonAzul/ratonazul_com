@@ -66,7 +66,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             day, compareGamePair(game, records, [players[0].id, players[1].id])
         ] as const));
         const periodHidden = !viewerId || [...byDate.keys()].some(day => inSelectedPeriod(day) && !visibleDates.has(day));
-        const wordleStats = !periodHidden && period !== 'daily' && selectedGame && game !== 'isaaconnect' ? players.map((_, index) => {
+        const wordleStats = period !== 'daily' && selectedGame && game !== 'isaaconnect' ? players.map((_, index) => {
             const scores: number[] = [];
             for (const [day, matchup] of matchups) {
                 const record = matchup.results[index];
@@ -74,7 +74,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             }
             return wordleStatistics(scores);
         }) : null;
-        const isaacStats = !periodHidden && period !== 'daily' && selectedGame === 'isaaconnect' ? histories.map(records => isaacStatistics(
+        const isaacStats = period !== 'daily' && selectedGame === 'isaaconnect' ? histories.map(records => isaacStatistics(
             records.filter(record => {
                 const day = recordDate(record);
                 return day >= firstDate && day <= today && inSelectedPeriod(day);
@@ -188,7 +188,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         : null;
     return { ...scope, matchup: {
         date, today, firstDate, submissionSlot, players, commonGames, options: roster.toSorted(byResultCount(await activity)), matchups, days, pageNumber, pageCount,
-        points: complete && !totalsHidden ? totals[period] : null, totalsHidden, periodHidden,
+        points: complete && !totalsHidden ? totals[period] : null, totalsHidden,
         wordleStats, isaacStats, progression, rangeStart, rangeEnd, calendar: complete ? calendar : null
     } };
 };

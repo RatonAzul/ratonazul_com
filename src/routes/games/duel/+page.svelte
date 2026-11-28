@@ -249,7 +249,7 @@
         ]}
         navigation={{ path: '/games/duel', game: data.game, query: duelQuery, availableGames: data.matchup?.commonGames ?? [] }} />
     {#if data.matchup}
-        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, periodHidden, wordleStats, isaacStats, progression, rangeStart, rangeEnd, calendar } = data.matchup}
+        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, wordleStats, isaacStats, progression, rangeStart, rangeEnd, calendar } = data.matchup}
         {@const [leftPoints, rightPoints] = totalPoints ?? [0, 0]}
         <section class="flex flex-col gap-4" aria-label="Game matchup">
             <nav class="tab-nav" aria-label="Scoreboard period">
@@ -315,8 +315,6 @@
                                 {/if}
                             {/each}
                         </div>
-                    {:else if periodHidden}
-                        <p class="subtitle">stats are hidden until you submit your results.</p>
                     {:else}
                         <p class="subtitle" role="status">unable to load stats.</p>
                     {/if}
