@@ -34,7 +34,11 @@
                     <article class="surface-card flex min-w-0 flex-col gap-1.5 border-l-4 border-green p-2">
                         <div class="flex items-baseline justify-between gap-1.5">
                             <h3 class="plain-h3 min-w-0 truncate text-secondary">
-                                <a class="hover:text-fg0" href={`/admin/users/legacy/${record.legacyUserId}`}>{record.username}</a>
+                                {#if record.username}
+                                    <a class="hover:text-fg0" href={`/admin/users/legacy/${record.legacyUserId}`}>{record.username}</a>
+                                {:else}
+                                    legacy user #{record.legacyUserId}
+                                {/if}
                             </h3>
                             <span class="shrink-0 text-meta font-semibold {record.score === 7 ? 'text-red' : 'text-green'}">
                                 {record.score === 7 ? 'X' : record.score}/6

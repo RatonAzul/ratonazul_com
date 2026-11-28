@@ -1,18 +1,18 @@
 import { fail, redirect } from '@sveltejs/kit';
-import { asc, countDistinct, eq } from 'drizzle-orm';
+import { inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { legacyWordleResult, legacyWordleUser } from '$lib/server/db/schema';
+import { legacyWordleUser } from '$lib/server/db/schema';
 import { requireGamesAdmin } from '$lib/server/games/access';
-import { importLegacyResults, parseLegacyResults } from '$lib/server/legacy-wordle/results';
+import { importLegacyResults, legacyResultDays, listLegacyResults, parseLegacyResults } from '$lib/server/legacy-wordle/results';
 import { currentGameDate } from '$lib/server/games/results';
 import { validDate } from '$lib/utils/games';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = async ({ request, url, setHeaders }) => {
-    await requireGamesAdmin(request);
+    const actor = await requireGamesAdmin(request);
     setHeaders({ 'Cache-Control': 'private, no-store' });
-    const days = await db.select({ date: legacyWordleResult.date, count: countDistinct(legacyWordleResult.legacyUserId) })
-        .from(legacyWordleResult).groupBy(legacyWordleResult.date).orderBy(asc(legacyWordleResult.date));
+    const records = await listLegacyResults(actor);
+    const days = legacyResultDays(records);
     const first = days[0]?.date;
     const last = days.at(-1)?.date;
     if (!first || !last) return { calendar: null, results: [], today: currentGameDate() };
@@ -22,20 +22,23 @@ export const load: PageServerLoad = async ({ request, url, setHeaders }) => {
     const selected = url.searchParams.get('date') ?? last;
     if (!validDate(selected) || selected < firstMonth || selected.slice(0, 7) > lastMonth) redirect(303, '?date=' + last);
 
-    const results = await db.select({
-        id: legacyWordleResult.id, day: legacyWordleResult.day, board: legacyWordleResult.board,
-        score: legacyWordleResult.score, submittedAt: legacyWordleResult.submittedAt,
-        legacyUserId: legacyWordleUser.id, username: legacyWordleUser.username
-    }).from(legacyWordleResult).innerJoin(legacyWordleUser, eq(legacyWordleUser.id, legacyWordleResult.legacyUserId))
-        .where(eq(legacyWordleResult.date, selected))
-        .orderBy(asc(legacyWordleResult.score), asc(legacyWordleResult.submittedAt), asc(legacyWordleResult.id));
+    const daily = records.filter(record => record.date === selected);
+    const userIds = [...new Set(daily.map(record => record.legacy_user_id))];
+    const users = userIds.length ? await db.select({ id: legacyWordleUser.id, username: legacyWordleUser.username })
+        .from(legacyWordleUser).where(inArray(legacyWordleUser.id, userIds)) : [];
+    const names = new Map(users.map(user => [user.id, user.username]));
+    const results = daily.sort((a, b) => a.score - b.score || a.submitted_at.localeCompare(b.submitted_at) || a.id - b.id)
+        .map(record => ({
+            ...record, submittedAt: record.submitted_at, legacyUserId: record.legacy_user_id,
+            username: names.get(record.legacy_user_id)
+        }));
     const counts = Object.fromEntries(days.map(day => [day.date, day.count]));
     return { calendar: { firstMonth, lastMonth, selected, counts }, results, today: currentGameDate() };
 };
 
 export const actions = {
     import: async ({ request }) => {
-        await requireGamesAdmin(request);
+        const actor = await requireGamesAdmin(request);
         const form = await request.formData();
         const file = form.get('csv');
         const mode = form.get('mode');
@@ -48,7 +51,11 @@ export const actions = {
         } catch (cause) {
             return fail(400, { message: cause instanceof Error ? cause.message : 'Invalid CSV file.' });
         }
-        const summary = await importLegacyResults(records, mode === 'import');
-        return { summary, mode };
+        try {
+            const summary = await importLegacyResults(records, mode === 'import', actor);
+            return { summary, mode };
+        } catch {
+            return fail(503, { message: 'The games API could not confirm the import. You can retry the same file.' });
+        }
     }
 } satisfies Actions;

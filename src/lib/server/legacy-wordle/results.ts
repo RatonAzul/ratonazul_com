@@ -1,8 +1,35 @@
 import { inArray } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { legacyWordleResult, legacyWordleUser } from '$lib/server/db/schema';
+import { legacyWordleUser } from '$lib/server/db/schema';
+import { gamesRequest, listGames } from '$lib/server/games-api';
 import { puzzleDay, validDate } from '$lib/utils/games';
 import { parseCsv } from './csv';
+
+const endpoint = 'legacy-spanish-wordles';
+
+export type LegacyResult = {
+    id: number;
+    day: number;
+    date: string;
+    board: string;
+    score: number;
+    legacy_user_id: number;
+    submitted_at: string;
+};
+
+export function listLegacyResults(actor: string) {
+    return listGames<LegacyResult>(endpoint, actor);
+}
+
+export function legacyResultDays(records: LegacyResult[]) {
+    const players = new Map<string, Set<number>>();
+    for (const record of records) {
+        const day = players.get(record.date) ?? new Set<number>();
+        day.add(record.legacy_user_id);
+        players.set(record.date, day);
+    }
+    return [...players].sort(([a], [b]) => a.localeCompare(b)).map(([date, users]) => ({ date, count: users.size }));
+}
 
 const anchorDate = '2026-11-14';
 const anchorDay = puzzleDay('la-palabra-del-dia', anchorDate);
@@ -35,36 +62,33 @@ export function parseLegacyResults(csv: string) {
             id, day, date: puzzleDate.toISOString().slice(0, 10),
             board: board.replaceAll('v', 'i'),
             score: rawScore === 'X' || !board.endsWith('ooooo') ? 7 : Number(rawScore),
-            legacyUserId, submittedAt: submittedAt.replace('T', ' ')
+            legacy_user_id: legacyUserId, submitted_at: submittedAt.replace('T', ' ')
         };
     });
 }
 
-export async function importLegacyResults(records: ReturnType<typeof parseLegacyResults>, commit: boolean) {
-    return db.transaction(async tx => {
-        const userIds = [...new Set(records.map(record => record.legacyUserId))];
-        const users = await tx.select({ id: legacyWordleUser.id }).from(legacyWordleUser).where(inArray(legacyWordleUser.id, userIds));
-        const known = new Set(users.map(user => user.id));
-        const missingUsers = userIds.filter(id => !known.has(id));
-        const eligible = records.filter(record => known.has(record.legacyUserId));
-        const inserted = commit && !missingUsers.length ? await tx.insert(legacyWordleResult).values(eligible).onConflictDoNothing()
-            .returning({ id: legacyWordleResult.id }) : [];
-        const insertedIds = new Set(inserted.map(record => record.id));
-        const current = eligible.length ? await tx.select().from(legacyWordleResult)
-            .where(inArray(legacyWordleResult.id, eligible.map(record => record.id))) : [];
-        const byId = new Map(current.map(record => [record.id, record]));
-        let incoming = 0;
-        let existing = 0;
-        const conflicts: number[] = [];
-        for (const record of eligible) {
-            if (insertedIds.has(record.id)) continue;
-            const saved = byId.get(record.id);
-            if (!saved) incoming++;
-            else if (saved.day === record.day && saved.date === record.date && saved.board === record.board && saved.score === record.score &&
-                saved.legacyUserId === record.legacyUserId && saved.submittedAt.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1') ===
-                    record.submittedAt.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1')) existing++;
-            else conflicts.push(record.id);
-        }
-        return { incoming, existing, conflicts, inserted: inserted.length, missingUsers };
-    });
+export async function importLegacyResults(records: LegacyResult[], commit: boolean, actor: string) {
+    const userIds = [...new Set(records.map(record => record.legacy_user_id))];
+    const users = await db.select({ id: legacyWordleUser.id }).from(legacyWordleUser).where(inArray(legacyWordleUser.id, userIds));
+    const known = new Set(users.map(user => user.id));
+    const missingUsers = userIds.filter(id => !known.has(id));
+    const eligible = records.filter(record => known.has(record.legacy_user_id));
+    const inserted = commit && !missingUsers.length
+        ? await gamesRequest<number[]>(endpoint, actor, 'POST', eligible, { importLegacyWordles: true })
+        : [];
+    const insertedIds = new Set(inserted);
+    const byId = new Map((await listLegacyResults(actor)).map(record => [record.id, record]));
+    const normalizeTime = (value: string) => value.replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1');
+    let incoming = 0;
+    let existing = 0;
+    const conflicts: number[] = [];
+    for (const record of eligible) {
+        if (insertedIds.has(record.id)) continue;
+        const saved = byId.get(record.id);
+        if (!saved) incoming++;
+        else if (saved.day === record.day && saved.date === record.date && saved.board === record.board && saved.score === record.score &&
+            saved.legacy_user_id === record.legacy_user_id && normalizeTime(saved.submitted_at) === normalizeTime(record.submitted_at)) existing++;
+        else conflicts.push(record.id);
+    }
+    return { incoming, existing, conflicts, inserted: inserted.length, missingUsers };
 }

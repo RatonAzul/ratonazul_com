@@ -51,6 +51,16 @@ page also attempts to prefetch in its universal load function.
   missing result for today in Europe/Madrid from the lobby, or for any supported past or current date when shown in the duel. The server
   derives result ownership from the session and uses the existing notification
   and calendar sync. Each player avatar links to their public Games profile. The Results route shows every saved board for the selected date in points order, followed by separate game rankings for the selected period. Wordle scores 6 through 1 by guesses, and an unsolved puzzle scores 0. Isaaconnect uses the highest points per player and puzzle. Equal totals share a position and sort by when the total was reached.
+- Legacy La Palabra del Día identities and account links live in the website
+  database. Archived submissions live in the Go games API at
+  `/v1/legacy-spanish-wordles`, keyed by the original legacy user ID. Deploy
+  the Go migration and API first. If a website database already contains rows
+  in its original `legacy_wordle_result` table, run
+  `node --env-file=.env scripts/move-legacy-wordle-results.mjs --clear-source`
+  against the matching environment before applying website migration 0013.
+  The transfer verifies every record in the API before clearing the website copy.
+  Clean installations can apply the website migrations directly after deploying
+  the Go API.
 - `src/routes/admin/games/`: game cards and per-game calendar/result management
   at `/wordle`, `/la-palabra-del-dia`, and `/isaaconnect` using `[game]`.
 - `src/lib/components/admin/Game{Calendar,ResultEditor}.svelte`: reusable

@@ -92,6 +92,13 @@
       "when": 1795891574492,
       "tag": "0012_legacy_wordle_results",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1795896838456,
+      "tag": "0013_remove_legacy_results_from_website",
+      "breakpoints": true
     }
   ]
 }

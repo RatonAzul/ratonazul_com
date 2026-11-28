@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
-import { asc, between, countDistinct, eq, sql } from 'drizzle-orm';
+import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from '$lib/server/db';
-import { legacyWordleResult, legacyWordleUser, user } from '$lib/server/db/schema';
+import { legacyWordleUser, user } from '$lib/server/db/schema';
+import { legacyResultDays, listLegacyResults } from '$lib/server/legacy-wordle/results';
 import { rankingRows } from '$lib/server/games/result-visibility';
 import { rankingPointProgression } from '$lib/utils/game-leaderboard';
 import { validDate } from '$lib/utils/games';
@@ -13,8 +14,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     setHeaders({ 'Cache-Control': 'private, no-store' });
     const tab = url.searchParams.get('tab');
     const period: 'daily' | 'weekly' | 'monthly' | 'global' = tab === 'weekly' || tab === 'monthly' || tab === 'global' ? tab : 'daily';
-    const days = await db.select({ date: legacyWordleResult.date, count: countDistinct(legacyWordleResult.legacyUserId) })
-        .from(legacyWordleResult).groupBy(legacyWordleResult.date).orderBy(asc(legacyWordleResult.date));
+    const records = await listLegacyResults(locals.user?.id ?? 'public-games');
+    const days = legacyResultDays(records);
     const first = days[0]?.date;
     const last = days.at(-1)?.date;
     if (!first || !last) return { archive: null };
@@ -33,13 +34,9 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const start = period === 'weekly' ? week.start : period === 'monthly' ? date.slice(0, 7) + '-01' : period === 'global' ? first : date;
     const end = period === 'weekly' ? new Date(Date.parse(week.end) - 86_400_000).toISOString().slice(0, 10)
         : period === 'monthly' ? monthEnd : period === 'global' ? last : date;
-    const records = await db.select({
-        id: legacyWordleResult.id,
-        day: legacyWordleResult.day,
-        date: legacyWordleResult.date,
-        board: legacyWordleResult.board,
-        score: legacyWordleResult.score,
-        submittedAt: legacyWordleResult.submittedAt,
+    const scoped = records.filter(record => record.date >= start && record.date <= end);
+    const ids = [...new Set(scoped.map(record => record.legacy_user_id))];
+    const identities = ids.length ? await db.select({
         legacyId: legacyWordleUser.id,
         legacyUsername: legacyWordleUser.username,
         profileId: legacyWordleUser.linkedUserId,
@@ -48,22 +45,20 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         image: sql<string | null>`case when ${user.showImage} then ${user.image} end`,
         showImage: user.showImage,
         color: user.color
-    }).from(legacyWordleResult)
-        .innerJoin(legacyWordleUser, eq(legacyWordleUser.id, legacyWordleResult.legacyUserId))
-        .leftJoin(user, eq(user.id, legacyWordleUser.linkedUserId))
-        .where(between(legacyWordleResult.date, start, end));
+    }).from(legacyWordleUser).leftJoin(user, eq(user.id, legacyWordleUser.linkedUserId))
+        .where(inArray(legacyWordleUser.id, ids)) : [];
 
-    const profiles = new Map(records.map(record => {
-        const id = String(record.legacyId);
+    const profiles = new Map(identities.map(identity => {
+        const id = String(identity.legacyId);
         return [id, {
-            id, name: record.name ?? record.legacyUsername, username: record.username ?? record.legacyUsername,
-            profileId: record.profileId, image: record.image, showImage: record.showImage,
-            color: record.color ?? profileColors[(record.legacyId - 1) % profileColors.length]
+            id, name: identity.name ?? identity.legacyUsername, username: identity.username ?? identity.legacyUsername,
+            profileId: identity.profileId, image: identity.image, showImage: identity.showImage,
+            color: identity.color ?? profileColors[(identity.legacyId - 1) % profileColors.length]
         }];
     }));
-    const rows = rankingRows(records.map(record => ({
-        id: record.id, user_id: String(record.legacyId), day: record.day, date: record.date,
-        board: record.board, score: record.score, created_at: record.submittedAt.replace(' ', 'T') + 'Z',
+    const rows = rankingRows(scoped.filter(record => profiles.has(String(record.legacy_user_id))).map(record => ({
+        id: record.id, user_id: String(record.legacy_user_id), day: record.day, date: record.date,
+        board: record.board, score: record.score, created_at: record.submitted_at.replace(' ', 'T') + 'Z',
         is_simple: true, words: []
     })), profiles, new Set(days.map(day => day.date))).map(({ player, ...row }) => ({
         ...row, player, profileId: player.profileId

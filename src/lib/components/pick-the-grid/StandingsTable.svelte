@@ -3,6 +3,7 @@
     import type {CreateQueryResult} from "@tanstack/svelte-query";
     import {authClient} from "$lib/auth-client";
     import {PUBLIC_ENVIRONMENT} from "$env/static/public";
+    import {denseRanks} from '$lib/utils/shared/ranking';
     import {PersistedState} from "runed";
 
     let { standings, meetings, comparisonInfo = $bindable() }: {
@@ -54,9 +55,7 @@
             };
         });
 
-        return demoRows
-            .sort((left, right) => right.totalPoints - left.totalPoints)
-            .map((standing, index) => ({ ...standing, rank: index + 1 }));
+        return demoRows.sort((left, right) => right.totalPoints - left.totalPoints);
     });
 
     const session = authClient.useSession();
@@ -117,12 +116,10 @@
     const rankedStandings = $derived.by(() => {
         if (!displayStandings) return [];
 
-        return [...displayStandings]
-            .sort((left, right) => {
-                const pointsDifference = getDisplayedPoints(right) - getDisplayedPoints(left);
-                return pointsDifference || left.rank - right.rank;
-            })
-            .map((standing, index) => ({ ...standing, rank: index + 1 }));
+        const ordered = displayStandings.map(standing => ({ standing, points: getDisplayedPoints(standing) }))
+            .sort((left, right) => right.points - left.points || left.standing.rank - right.standing.rank);
+        const ranks = denseRanks(ordered.map(row => row.points));
+        return ordered.map(({ standing }, index) => ({ ...standing, rank: ranks[index] }));
     });
 </script>
 
