@@ -4,6 +4,7 @@ import { rankingRows, submittedGameDates } from '$lib/server/games/result-visibi
 import { preferredGamesFor, registeredGamePlayers } from '$lib/server/games/access';
 import { currentGameDate, firstGameDate as firstDate } from '$lib/server/games/results';
 import { gameFilterHref, games, isGame, recordDate, validDate, type Game, type GameRecord } from '$lib/utils/games';
+import { gamePoints, rankingPointProgression } from '$lib/utils/game-leaderboard';
 import { calendarMonths, calendarWeekRange } from '$lib/utils/shared/calendar';
 import type { PageServerLoad } from './$types';
 
@@ -51,7 +52,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 
     const boards = histories.map((history, index) => {
         const game = selectedGames[index];
-        if (history.status === 'rejected') return { game, available: false, rows: [] };
+        if (history.status === 'rejected') return { game, available: false, rows: [], progression: [] };
 
         const dayRecords = new Set<string>();
         const scoped = history.value.filter(record => {
@@ -64,7 +65,19 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         for (const day of dayRecords) calendar[day] = (calendar[day] ?? 0) + 1;
         const visibleDates = submittedGameDates(history.value, locals.user?.id);
         const rows = rankingRows(scoped, profiles, visibleDates, period !== 'daily');
-        return { game, available: true, rows };
+        const attempts = new Map<string, { date: string; points: number }[]>();
+        if (period !== 'daily') {
+            for (const record of scoped) {
+                const playerAttempts = attempts.get(record.user_id) ?? [];
+                playerAttempts.push({ date: recordDate(record), points: gamePoints(record) });
+                attempts.set(record.user_id, playerAttempts);
+            }
+        }
+        const progression = period === 'daily' ? [] : rows.map(({ player }) => ({
+            player,
+            totals: rankingPointProgression(attempts.get(player.id) ?? [], rangeStart, rangeEnd)
+        }));
+        return { game, available: true, rows, progression };
     });
 
     return { firstDate, today, date, period, game, availableGames, calendar, boards, rangeStart, rangeEnd } as const;
