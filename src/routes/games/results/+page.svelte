@@ -75,10 +75,8 @@
                                 <p class="subtitle">unable to load results.</p>
                             {:else if !board.rows.length}
                                 <p class="subtitle">no results in this period.</p>
-                            {:else if board.rows.some(row => row.attempts.some(attempt => attempt.board === null))}
-                                <p class="subtitle">submit your results to reveal points progression.</p>
                             {:else}
-                                <RankingProgression rows={board.rows} start={data.rangeStart} end={data.rangeEnd}
+                                <RankingProgression rows={board.progression} start={data.rangeStart} end={data.rangeEnd}
                                     label={`${name} cumulative points`} />
                             {/if}
                         </section>

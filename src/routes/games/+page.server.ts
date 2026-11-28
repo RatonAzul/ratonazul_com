@@ -87,8 +87,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
             };
         }
 
-        const hidden = available && (!viewerId || [...byDay.keys()].some(day => !visibleDates.has(day)));
-        if (!available || hidden) return { game, available, hidden, outcome: null, scores: [null, null] };
+        if (!available) return { game, available, hidden: false, outcome: null, scores: [null, null] };
 
         const wins = [0, 0];
         for (const [day, entries] of byDay) {
@@ -101,7 +100,7 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
             totalsByDay.set(day, totals);
         }
         return {
-            game, available, hidden, scores: wins,
+            game, available, hidden: false, scores: wins,
             outcome: wins[0] === wins[1] ? null : wins[0] > wins[1] ? 'first' as const : 'second' as const
         };
     });

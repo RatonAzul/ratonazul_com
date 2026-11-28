@@ -1,11 +1,10 @@
 <script lang="ts">
     import type { SelectableUser } from '$lib/components/shared/UserSelectLabel.svelte';
-    import { rankingPointProgression } from '$lib/utils/game-leaderboard';
     import { defaultProfileColor, isProfileColor } from '$lib/utils/profile-colors';
     import { formatCalendarDate } from '$lib/utils/shared/calendar';
 
     let { rows, start, end, label }: {
-        rows: { player: SelectableUser; attempts: { date: string; points: number | null }[] }[];
+        rows: { player: SelectableUser; totals: number[] }[];
         start: string;
         end: string;
         label: string;
@@ -37,7 +36,7 @@
     let hidden = $state<Record<string, boolean>>({});
     let series = $derived.by(() => {
         const colorCounts = new Map<string, number>();
-        return rows.map(({ player, attempts }) => {
+        return rows.map(({ player, totals }) => {
             const color = isProfileColor(player.color) ? player.color : defaultProfileColor;
             const index = colorCounts.get(color) ?? 0;
             colorCounts.set(color, index + 1);
@@ -46,7 +45,7 @@
                 name: player.username || player.name,
                 color: `var(--${color})`,
                 dash: index === 0 ? undefined : index === 1 ? '0.5 5' : `${index * 3} 4`,
-                totals: rankingPointProgression(attempts, start, end)
+                totals
             };
         });
     });

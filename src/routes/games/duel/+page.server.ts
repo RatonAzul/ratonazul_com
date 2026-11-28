@@ -62,7 +62,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             else byDate.set(day, [record]);
         }
 
-        const matchups = new Map([...byDate].filter(([day]) => visibleDates.has(day)).map(([day, records]) => [
+        const matchups = new Map([...byDate].map(([day, records]) => [
             day, compareGamePair(game, records, [players[0].id, players[1].id])
         ] as const));
         const periodHidden = !viewerId || [...byDate.keys()].some(day => inSelectedPeriod(day) && !visibleDates.has(day));
@@ -102,11 +102,12 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     function matchupsForDay(day: string) {
         return results.map((result, index) => {
             const game = selectedGames[index];
-            const matchup = result.status === 'fulfilled' ? result.value.matchups.get(day) : undefined;
+            const hidden = result.status === 'fulfilled' && !result.value.visibleDates.has(day);
+            const matchup = result.status === 'fulfilled' && !hidden ? result.value.matchups.get(day) : undefined;
             return {
                 game,
                 available: result.status === 'fulfilled',
-                hidden: result.status === 'fulfilled' && !result.value.visibleDates.has(day),
+                hidden,
                 outcome: matchup?.outcome ?? null,
                 results: matchup?.results.map(displayGameResult) ?? [null, null]
             };
@@ -148,7 +149,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     }));
     const complete = matchups.every(matchup => matchup.available);
     const periodHidden = results.some(result => result.status === 'fulfilled' && result.value.periodHidden);
-    const totalsHidden = period === 'daily' ? dayHidden(date) : periodHidden;
+    const totalsHidden = period === 'daily' && dayHidden(date);
     const calendar: Record<string, 'first' | 'second' | 'draw'> = {};
     const totals = {
         daily: scores.get(date) ?? [0, 0],
@@ -167,8 +168,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 
     if (complete) {
         for (const [day, [left, right]] of scores) {
-            if (dayHidden(day)) continue;
-            if (day.startsWith(year + '-')) {
+            if (day.startsWith(year + '-') && !dayHidden(day)) {
                 calendar[day] = left === right ? 'draw' : left > right ? 'first' : 'second';
             }
             if (left === right) continue;
