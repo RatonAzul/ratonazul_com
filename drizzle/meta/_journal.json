@@ -78,6 +78,20 @@
       "when": 1795807155461,
       "tag": "0010_game_preferences",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1795890848014,
+      "tag": "0011_legacy_wordle_users",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795891574492,
+      "tag": "0012_legacy_wordle_results",
+      "breakpoints": true
     }
   ]
 }

@@ -201,7 +201,7 @@
         {:else}
             <p class="subtitle">A duel needs two players with a preferred game in common.</p>
         {/if}
-        <a href={duelHref} class="button button-accent self-center">open duel</a>
+        <a href={duelHref} class="button button-accent self-center">view duel</a>
     </section>
 
     <SectionSeparator />
@@ -211,7 +211,10 @@
             results
         </a></h2>
         {@render periodTabs('results', data.resultsPeriod)}
-        <GameRankings boards={data.results} period={data.resultsPeriod} date={data.date} query={`?${resultsQuery}`} />
-        <a href={resultsHref} class="button button-accent self-center">open results</a>
+        <GameRankings compactHeadings boards={data.results} period={data.resultsPeriod} date={data.date} query={`?${resultsQuery}`} />
+        <div class="flex flex-wrap justify-center gap-2">
+            <a href={resultsHref} class="button button-accent">view results</a>
+            <a href="/games/legacy-results" class="button button-warning">view legacy results</a>
+        </div>
     </section>
 </Body>

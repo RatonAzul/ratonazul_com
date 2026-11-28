@@ -3,18 +3,27 @@
     import { defaultProfileColor, isProfileColor } from '$lib/utils/profile-colors';
     import { formatCalendarDate } from '$lib/utils/shared/calendar';
 
-    let { rows, start, end, label }: {
+    let { rows, start, end, label, viewerId }: {
         rows: { player: SelectableUser; totals: number[] }[];
         start: string;
         end: string;
         label: string;
+        viewerId?: string;
     } = $props();
 
     const dayLength = 86_400_000;
     const daySteps = [1, 2, 5, 10, 15, 30];
     let chartWidth = $state(0);
+    let inspectedDay = $state<number | null>(null);
     let dayCount = $derived((Date.parse(end) - Date.parse(start)) / dayLength + 1);
     const x = (day: number) => day / dayCount * 100;
+    const dateFor = (day: number) => new Date(Date.parse(start) + (day - 1) * dayLength).toISOString().slice(0, 10);
+    let hoverDay = $derived(inspectedDay === null ? null : Math.min(inspectedDay, dayCount));
+
+    function inspectDay(clientX: number, chart: SVGSVGElement) {
+        const { left, width } = chart.getBoundingClientRect();
+        if (width) inspectedDay = Math.min(dayCount, Math.max(1, Math.round((clientX - left) / width * dayCount)));
+    }
 
     let dateTicks = $derived.by(() => {
         const spansMonths = start.slice(0, 7) !== end.slice(0, 7);
@@ -26,7 +35,7 @@
         if (dayCount - 1 >= minStep) days.push(dayCount);
 
         return days.map(day => {
-            const date = new Date(Date.parse(start) + (day - 1) * dayLength).toISOString().slice(0, 10);
+            const date = dateFor(day);
             const month = Number(date.slice(5, 7));
             const number = Number(date.slice(8, 10));
             return { day, date, text: spansMonths ? `${number}/${month}` : String(number) };
@@ -49,7 +58,20 @@
             };
         });
     });
-    let visible = $derived(series.filter(player => !hidden[player.id]));
+    let defaultPlayers = $derived.by(() => {
+        const selected = new Set<string>();
+        const viewer = series.find(player => player.id === viewerId);
+        if (viewer) selected.add(viewer.id);
+        const leader = series.find(player => player.id !== viewer?.id);
+        if (leader) selected.add(leader.id);
+        return selected;
+    });
+
+    function isHidden(id: string) {
+        return hidden[id] ?? !defaultPlayers.has(id);
+    }
+
+    let visible = $derived(series.filter(player => !isHidden(player.id)));
     let peak = $derived(series.reduce((max, player) => Math.max(max, player.totals.at(-1) ?? 0), 0));
     let step = $derived(Math.max(1, Math.ceil(peak / 4)));
     let upper = $derived(Math.max(step, Math.ceil(peak / step) * step));
@@ -69,8 +91,8 @@
     <div class="flex flex-wrap gap-x-3 gap-y-1 text-meta" role="group" aria-label={label + ' players'}>
         {#each series as player (player.id)}
             <button type="button" class="inline-flex cursor-pointer items-center gap-1.5 py-1 hover:brightness-125"
-                class:opacity-50={hidden[player.id]} aria-pressed={!hidden[player.id]}
-                style:color={player.color} onclick={() => hidden[player.id] = !hidden[player.id]}>
+                class:opacity-50={isHidden(player.id)} aria-pressed={!isHidden(player.id)}
+                style:color={player.color} onclick={() => hidden[player.id] = !isHidden(player.id)}>
                 <svg class="h-2 w-5 shrink-0" viewBox="0 0 20 8" aria-hidden="true">
                     <path d="M 0 4 H 20" stroke="currentColor" stroke-width="2" stroke-dasharray={player.dash} stroke-linecap="round" />
                 </svg>
@@ -83,25 +105,51 @@
             <div class="-my-2 flex flex-col justify-between text-right text-meta tabular-nums text-gray" aria-hidden="true">
                 {#each ticks as tick (tick)}<span>{tick}</span>{/each}
             </div>
-            <svg class="block h-24 w-full overflow-visible sm:h-32 lg:h-40"
-                viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
-                aria-label={label + '. ' + visible.map(player => `${player.name}: ${player.totals.at(-1)} points`).join('. ')}>
-                {#each ticks as tick (tick)}
-                    <line x1="0" x2="100" y1={y(tick)} y2={y(tick)} stroke="var(--bg3)" vector-effect="non-scaling-stroke" />
-                {/each}
-                {#each dateTicks as tick (tick.day)}
-                    <line x1={x(tick.day)} x2={x(tick.day)} y1="100" y2="103" stroke="var(--gray)" vector-effect="non-scaling-stroke" />
-                {/each}
-                {#each lines as line (line.id)}
-                    {#if line.dash}
-                        <path d={line.stroke} fill="none" stroke="var(--bg1)" stroke-width="2" vector-effect="non-scaling-stroke" />
+            <div class="relative min-w-0">
+                <svg class="block h-40 w-full cursor-crosshair overflow-visible sm:h-52 lg:h-64"
+                    viewBox="0 0 100 100" preserveAspectRatio="none" role="img"
+                    onpointermove={(event) => inspectDay(event.clientX, event.currentTarget)}
+                    onpointerdown={(event) => inspectDay(event.clientX, event.currentTarget)}
+                    onpointerleave={() => inspectedDay = null} onpointercancel={() => inspectedDay = null}
+                    aria-label={label + '. ' + visible.map(player => `${player.name}: ${player.totals.at(-1)} points`).join('. ')}>
+                    {#each ticks as tick (tick)}
+                        <line x1="0" x2="100" y1={y(tick)} y2={y(tick)} stroke="var(--bg3)" vector-effect="non-scaling-stroke" />
+                    {/each}
+                    {#each dateTicks as tick (tick.day)}
+                        <line x1={x(tick.day)} x2={x(tick.day)} y1="0" y2="103" stroke="var(--bg3)" vector-effect="non-scaling-stroke" />
+                    {/each}
+                    {#each lines as line (line.id)}
+                        {#if line.dash}
+                            <path d={line.stroke} fill="none" stroke="var(--bg1)" stroke-width="2" vector-effect="non-scaling-stroke" />
+                        {/if}
+                        <path d={line.stroke} fill="none" stroke={line.color} stroke-width={line.dash ? 1.5 : 3} stroke-linecap="round"
+                            stroke-dasharray={line.dash} vector-effect="non-scaling-stroke" />
+                        <path d={line.markers} fill="none" stroke={line.color} stroke-width="6" stroke-linecap="round"
+                            vector-effect="non-scaling-stroke" />
+                    {/each}
+                    {#if hoverDay !== null}
+                        <line x1={x(hoverDay)} x2={x(hoverDay)} y1="0" y2="100" stroke="var(--fg0)"
+                            stroke-opacity="0.55" vector-effect="non-scaling-stroke" />
                     {/if}
-                    <path d={line.stroke} fill="none" stroke={line.color} stroke-width={line.dash ? 1.5 : 3} stroke-linecap="round"
-                        stroke-dasharray={line.dash} vector-effect="non-scaling-stroke" />
-                    <path d={line.markers} fill="none" stroke={line.color} stroke-width="4" stroke-linecap="round"
-                        vector-effect="non-scaling-stroke" />
-                {/each}
-            </svg>
+                </svg>
+                {#if hoverDay !== null}
+                    {@const day = hoverDay}
+                    {@const standings = visible.toSorted((a, b) => b.totals[day] - a.totals[day])}
+                    <div class="pointer-events-none absolute top-2 z-10 max-w-[calc(50%-0.5rem)] border border-bg3 bg-bg0 px-2 py-1 text-meta shadow-md"
+                        class:-translate-x-full={x(hoverDay) > 50}
+                        style:left={x(hoverDay) > 50 ? `calc(${x(hoverDay)}% - 0.375rem)` : `calc(${x(hoverDay)}% + 0.375rem)`}>
+                        <time datetime={dateFor(hoverDay)} class="text-gray">{formatCalendarDate(dateFor(hoverDay))}</time>
+                        <ul class="mt-0.5 flex flex-col gap-0.5">
+                            {#each standings as player (player.id)}
+                                <li class="flex justify-between gap-2 tabular-nums">
+                                    <span class="truncate" style:color={player.color}>{player.name}</span>
+                                    <strong>{player.totals[day]}</strong>
+                                </li>
+                            {/each}
+                        </ul>
+                    </div>
+                {/if}
+            </div>
             <div class="relative col-start-2 h-4 text-meta text-gray" bind:clientWidth={chartWidth}>
                 {#each dateTicks as tick (tick.day)}
                     <time datetime={tick.date} title={formatCalendarDate(tick.date)}

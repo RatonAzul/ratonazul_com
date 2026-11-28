@@ -25,13 +25,18 @@
     {title}
 </CustomH1>
 <Breadcrumbs {items} label="Games breadcrumb" showSingle class="mb-2" />
-<nav class="mb-3 flex flex-wrap gap-2" aria-label={navigation?.path === '/games/results' ? 'Results games' : 'Duel games'}>
-    {#each pages.filter(entry => !entry.game || !navigation?.availableGames || navigation.availableGames.includes(entry.game)) as entry (entry.name)}
-        {@const selected = navigation !== undefined && navigation.game === entry.game}
-        <a href={gameFilterHref(navigation?.path ?? '/games/duel', navigation?.query ?? '', entry.game)}
-            class="inline-flex hover:brightness-110" aria-current={selected ? 'page' : undefined}
-            aria-label={entry.name} title={entry.name}>
-            <FilledSectionIcon icon={entry.icon} color={selected ? 'fg0' : 'aqua'} compact />
-        </a>
-    {/each}
-</nav>
+<div class="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+    <nav class="flex flex-wrap gap-2" aria-label={navigation?.path === '/games/results' ? 'Results games' : 'Duel games'}>
+        {#each pages.filter(entry => !entry.game || !navigation?.availableGames || navigation.availableGames.includes(entry.game)) as entry (entry.name)}
+            {@const selected = navigation !== undefined && navigation.game === entry.game}
+            <a href={gameFilterHref(navigation?.path ?? '/games/duel', navigation?.query ?? '', entry.game)}
+                class="inline-flex hover:brightness-110" aria-current={selected ? 'page' : undefined}
+                aria-label={entry.name} title={entry.name}>
+                <FilledSectionIcon icon={entry.icon} color={selected ? 'fg0' : 'aqua'} compact />
+            </a>
+        {/each}
+    </nav>
+    {#if navigation?.path === '/games/results'}
+        <h3 class="plain-h3">{navigation.game ? games[navigation.game].name : 'all games'}</h3>
+    {/if}
+</div>

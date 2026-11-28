@@ -6,13 +6,14 @@
     import { calendarMonths, calendarWeekRange, emptyCalendarDayClass, formatCalendarDate } from '$lib/utils/shared/calendar';
 
     let {
-        date, firstDate, lastDate, lastYear = 9999, id = 'calendar-months',
+        date, firstDate, lastDate, lastMonth, lastYear = 9999, id = 'calendar-months',
         label = 'Calendar date picker', children, dayHref = (day) => `?date=${day}`,
-        yearHref, dayStatus, today, plainRange = false, selection = 'day', compact = false, yearInRange = false
+        yearHref, dayStatus, today, plainRange = false, selection = 'day', compact = false, yearInRange = false, continuous = false
     }: {
         date: string;
         firstDate: string;
         lastDate?: string;
+        lastMonth?: string;
         lastYear?: number;
         id?: string;
         label?: string;
@@ -24,6 +25,7 @@
         selection?: 'day' | 'week' | 'month';
         compact?: boolean;
         yearInRange?: boolean;
+        continuous?: boolean;
         dayStatus?: (day: string) => { className: string; label: string; backgroundColor?: string; color?: string; hasComments?: boolean } | undefined;
     } = $props();
     const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
@@ -31,10 +33,24 @@
 
     let year = $derived(Number(date.slice(0, 4)));
     let firstYear = $derived(Number(firstDate.slice(0, 4)));
-    let firstMonth = $derived(year === firstYear ? Number(firstDate.slice(5, 7)) - 1 : 0);
-    let months = $derived(calendarMonths(year).slice(firstMonth));
+    let startMonth = $derived(firstDate.slice(0, 7));
+    let months = $derived.by(() => {
+        if (!continuous) {
+            const first = year === firstYear ? Number(firstDate.slice(5, 7)) - 1 : 0;
+            const end = lastMonth?.startsWith(`${year}-`) ? Number(lastMonth.slice(5, 7)) : undefined;
+            return calendarMonths(year).slice(first, end);
+        }
+        const endMonth = (lastMonth ?? lastDate ?? date).slice(0, 7);
+        const endYear = Number(endMonth.slice(0, 4));
+        return Array.from({ length: endYear - firstYear + 1 }, (_, index) => calendarMonths(firstYear + index))
+            .flat()
+            .filter(({ dates }) => {
+                const month = dates[0].slice(0, 7);
+                return month >= startMonth && month <= endMonth;
+            });
+    });
     let selectedWeek = $derived(selection === 'week' ? calendarWeekRange(date) : null);
-    let selectedMonth = $derived(Number(date.slice(5, 7)) - 1 - firstMonth);
+    let selectedMonth = $derived(months.findIndex(month => month.dates[0].slice(0, 7) === date.slice(0, 7)));
 
     let viewport: HTMLDivElement;
     let visibleMonths = $state(1);
@@ -45,8 +61,9 @@
         `${rangeMonth(start)}${yearInRange ? ' - ' : ' – '}${rangeMonth(lastVisible)}`);
 
     function rangeMonth(index: number) {
-        const month = months[index]?.name ?? '';
-        return month && yearInRange ? `${month} ${String(year).slice(-2)}'` : month;
+        const month = months[index];
+        if (!month) return '';
+        return yearInRange || continuous ? `${month.name} ${month.dates[0].slice(2, 4)}'` : month.name;
     }
 
     function hrefForYear(target: number) {
@@ -94,7 +111,7 @@
 </script>
 
 {#snippet yearLinks()}
-    {#if year > firstYear || year < lastYear}
+    {#if !continuous && (year > firstYear || year < lastYear)}
         <nav class="flex flex-wrap items-center gap-x-4 gap-y-1 text-secondary" aria-label="Calendar years">
             {#if year > firstYear}
                 <a class="internal-link" href={hrefForYear(year - 1)}>[← {year - 1}]</a>
@@ -107,7 +124,7 @@
 {/snippet}
 
 <section class="min-w-0" aria-label={label}>
-    {#if !yearInRange}
+    {#if !yearInRange && !continuous}
         <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
             <CustomH2>{year}</CustomH2>
             {@render yearLinks()}
@@ -144,7 +161,7 @@
                 class="group min-w-0 snap-start {selection === 'month' ? 'self-start' : ''}"
                 role={monthHref ? undefined : 'group'}
                 aria-current={monthSelected ? 'true' : undefined}
-                aria-label={`${monthHref ? 'Select ' : ''}${month.name} ${year}`}>
+                aria-label={`${monthHref ? 'Select ' : ''}${month.name} ${monthStart.slice(0, 4)}`}>
                 {#if selection === 'month'}
                     <p class="section-label mb-2 {monthSelected ? 'bg-fg0 text-bg0'
                         : monthHref ? 'bg-bg1 text-fg0 group-hover:bg-bg2' : 'bg-bg1 text-gray'}">{month.name}</p>

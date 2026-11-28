@@ -2,7 +2,7 @@
     import Body from "$lib/components/shared/Body.svelte";
     import UserAvatar from "$lib/components/shared/UserAvatar.svelte";
     import CustomH2 from "$lib/components/shared/CustomH2.svelte";
-    import { PencilIcon, StarIcon, TrashIcon } from "phosphor-svelte";
+    import { PencilIcon, StarIcon, TrashIcon, UsersIcon } from "phosphor-svelte";
     import { authClient } from "$lib/auth-client";
     import H1WithBreadCrumb from "$lib/components/shared/H1WithBreadCrumb.svelte";
 
@@ -15,7 +15,13 @@
 
 <Body>
     <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'users' }]}>users</H1WithBreadCrumb>
-    <CustomH2 class="mb-3" subtitle="{data.total} registered users">users</CustomH2>
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
+        <CustomH2 subtitle="{data.total} registered users">users</CustomH2>
+        <a href="/admin/users/legacy" class="button button-accent">
+            <UsersIcon class="size-4" aria-hidden="true" />
+            legacy users
+        </a>
+    </div>
 
     <ul class="surface-list" role="list">
         {#each data.users as user (user.id)}

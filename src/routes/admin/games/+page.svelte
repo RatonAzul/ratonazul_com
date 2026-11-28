@@ -16,5 +16,7 @@
             <AdminSectionCard href={`/admin/games/${slug}`} title={games[slug].name} icon={gameIcons[slug]}
                 color={pageColors.games} description="view the calendar and manage daily results" />
         {/each}
+        <AdminSectionCard href="/admin/games/legacy-la-palabra-del-dia" title="legacy la palabra del día"
+            icon={gameIcons['la-palabra-del-dia']} color={pageColors.games} description="import and browse archived boards" />
     </div>
 </Body>
