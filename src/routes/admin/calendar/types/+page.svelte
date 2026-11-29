@@ -154,7 +154,7 @@
         name
         <input id={`type-name-${key}`} class="form-field" name="name" value={name} maxlength={data.maxEventTypeName} required />
     </label>
-    <ThemeColorSelect {color} options={profileColors.filter((option) => option !== 'purple')} />
+    <ThemeColorSelect {color} options={profileColors} />
     <EventTypeIconSelect {icon} />
     <EventTypeHighlightToggle {highlighted} />
 {/snippet}
