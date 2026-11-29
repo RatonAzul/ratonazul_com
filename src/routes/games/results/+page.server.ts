@@ -1,46 +1,62 @@
 import { error, redirect } from '@sveltejs/kit';
 import { listGames } from '$lib/server/games-api';
+import { rngdleRankingRolls, rngdleRollDate } from '$lib/server/games/rngdle';
+import { rngdleRanking } from '$lib/server/games/rngdle-ranking';
 import { resultsDuel } from '$lib/server/games/results-duel';
 import { rankingRows, submittedGameDates } from '$lib/server/games/result-visibility';
 import { preferredGamesFor, registeredGamePlayers } from '$lib/server/games/access';
 import { currentGameDate, firstGameDate as firstDate } from '$lib/server/games/results';
-import { gameFilterHref, games, isGame, recordDate, validDate, type Game, type GameRecord } from '$lib/utils/games';
+import { gameFilterHref, games, isGame, isPreferredGame, preferredGameOptions, recordDate, validDate, type PreferredGame, type GameRecord } from '$lib/utils/games';
 import { gamePoints, rankingPointProgression } from '$lib/utils/game-leaderboard';
 import { calendarMonths, calendarWeekRange } from '$lib/utils/shared/calendar';
 import type { PageServerLoad } from './$types';
 
-const gameIds = Object.keys(games) as Game[];
+const gameIds = Object.keys(preferredGameOptions) as PreferredGame[];
 
 export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     setHeaders({ 'Cache-Control': 'private, no-store' });
-    const today = currentGameDate();
-    const date = url.searchParams.get('date') ?? today;
-    if (!validDate(date) || date < firstDate || date > today) error(400, 'Choose a past or current game date.');
-
+    const now = new Date();
+    const calendarToday = currentGameDate(undefined, now);
     const game = url.searchParams.get('game') ?? undefined;
-    if (game !== undefined && !isGame(game)) error(404, 'Game not found.');
+    if (game !== undefined && !isPreferredGame(game)) error(404, 'Game not found.');
+    const rngdleToday = now.toISOString().slice(0, 10);
+    const today = game === 'rngdle' ? rngdleToday : currentGameDate(game, now);
+    const date = url.searchParams.get('date') ?? today;
+    if (date > today && date === calendarToday) {
+        const query = new URLSearchParams(url.searchParams);
+        query.set('date', today);
+        redirect(303, gameFilterHref('/games/results', query, game));
+    }
+    if (!validDate(date) || date > today) error(400, 'Choose a past or current game date.');
+
     const viewerId = locals.user?.id;
     const preferredGames = viewerId ? await preferredGamesFor(viewerId) : gameIds;
     const availableGames = gameIds.filter(option => preferredGames.includes(option));
     if (game && !availableGames.includes(game)) redirect(303, gameFilterHref('/games/results', url.searchParams));
     const selectedGames = game ? [game] : availableGames;
+    const puzzleGames = selectedGames.filter(isGame);
 
     const tab = url.searchParams.get('tab');
     const period = tab === 'weekly' || tab === 'monthly' || tab === 'global' ? tab : 'daily';
     const { start, end } = calendarWeekRange(date);
     const month = date.slice(0, 7);
     const year = date.slice(0, 4);
-    const rangeStart = period === 'weekly' ? start : period === 'monthly' ? month + '-01' : period === 'global' ? firstDate : date;
+    const reader = viewerId ?? 'public-games';
+    const [players, histories, rngdleRecords] = await Promise.all([
+        registeredGamePlayers(),
+        Promise.allSettled(puzzleGames.map(game => listGames<GameRecord>(games[game].endpoint, reader))),
+        selectedGames.includes('rngdle') ? rngdleRankingRolls(reader).catch(() => null) : undefined
+    ]);
+    const calendarFirst = (rngdleRecords ?? []).reduce<string>((first, roll) => {
+        const day = rngdleRollDate(roll);
+        return day < first ? day : first;
+    }, firstDate);
+    if (date < calendarFirst) error(400, 'Choose a past or current game date.');
+    const rangeStart = period === 'weekly' ? start : period === 'monthly' ? month + '-01' : period === 'global' ? calendarFirst : date;
     const rangeLast = period === 'weekly' ? new Date(Date.parse(end) - 86_400_000).toISOString().slice(0, 10)
         : period === 'monthly' ? calendarMonths(Number(year))[Number(date.slice(5, 7)) - 1].dates.at(-1) ?? today
         : period === 'global' ? today : date;
     const rangeEnd = rangeLast < today ? rangeLast : today;
-    const reader = locals.user?.id ?? 'public-games';
-
-    const [players, histories] = await Promise.all([
-        registeredGamePlayers(),
-        Promise.allSettled(selectedGames.map(game => listGames<GameRecord>(games[game].endpoint, reader)))
-    ]);
     const profiles = new Map(players.map(player => [player.id, player]));
     const calendar: Record<string, number> = {};
 
@@ -51,15 +67,17 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         return true;
     }
 
-    const boards = histories.map((history, index) => {
-        const game = selectedGames[index];
-        if (history.status === 'rejected') return { game, available: false, rows: [], progression: [], duel: null };
+    const puzzleBoards = histories.map((history, index) => {
+        const game = puzzleGames[index];
+        const puzzleDate = currentGameDate(game, now);
+        const unreleased = period === 'daily' && date > puzzleDate;
+        if (history.status === 'rejected') return { game, available: false, unreleased, rows: [], progression: [], firstResult: undefined, duel: null };
 
         const dayRecords = new Set<string>();
         const scoped = history.value.filter(record => {
             if (!profiles.has(record.user_id)) return false;
             const day = recordDate(record);
-            if (day < firstDate || day > today) return false;
+            if (day < firstDate || day > puzzleDate) return false;
             dayRecords.add(day);
             return inPeriod(day);
         });
@@ -82,8 +100,24 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             ? resultsDuel(game, rows, viewerId ? profiles.get(viewerId) : undefined, scoped, visibleDates, period === 'daily',
                 url.searchParams.get('left'), url.searchParams.get('right'))
             : null;
-        return { game, available: true, rows, progression, duel };
+        const firstResult = scoped.map(recordDate).sort()[0];
+        return { game, available: true, unreleased, rows, progression, firstResult, duel };
     });
 
-    return { firstDate, today, date, period, game, viewerId, availableGames, calendar, boards, rangeStart, rangeEnd } as const;
+    const boards = [...puzzleBoards, ...(rngdleRecords === undefined ? [] : [(() => {
+        const rolls = (rngdleRecords ?? []).filter(roll => rngdleRollDate(roll) <= rngdleToday);
+        const rollDay = period === 'daily' && date === calendarToday && date > rngdleToday ? rngdleToday : date;
+        const dates = new Set(rolls.map(rngdleRollDate));
+        for (const day of dates) calendar[day] = (calendar[day] ?? 0) + 1;
+        return {
+            game: 'rngdle' as const,
+            available: rngdleRecords !== null,
+            date: period === 'daily' ? rollDay : undefined,
+            unreleased: false,
+            duel: null,
+            ...rngdleRanking(rolls, profiles, viewerId, period === 'daily' ? rollDay : rangeStart,
+                period === 'daily' ? rollDay : rangeEnd, period === 'daily')
+        };
+    })()])];
+    return { firstDate: calendarFirst, today, date, period, game, viewerId, availableGames, calendar, boards, rangeStart, rangeEnd } as const;
 };

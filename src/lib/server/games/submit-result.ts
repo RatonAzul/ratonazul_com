@@ -14,9 +14,9 @@ export async function submitResult({ locals, url, request }: RequestEvent, allow
     const date = field('date');
     const selectedGame = url.searchParams.get('game');
     if (!isGame(game) || (selectedGame !== null && selectedGame !== game)) error(400, 'Choose a valid game.');
-    const dateMessage = allowPast ? 'Choose a date from August 2026 through today.' : 'You can only submit today’s result.';
+    const dateMessage = allowPast ? 'Choose a date from August 2026 through today.' : 'You can only submit the current puzzle from the Games page.';
     const dateAllowed = () => {
-        const today = currentGameDate();
+        const today = currentGameDate(game);
         return allowPast ? date >= firstGameDate && date <= today : date === today;
     };
     if (!validDate(date) || !dateAllowed()) return fail(400, { game, date, message: dateMessage });

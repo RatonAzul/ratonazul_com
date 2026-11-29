@@ -58,7 +58,7 @@
                 <section class="flex flex-col gap-3" aria-labelledby="legacy-progression">
                     <h2 id="legacy-progression">points progression</h2>
                     {#key `${period}:${start}:${end}`}
-                        <RankingProgression rows={progression} {start} {end} viewerId={viewer?.id}
+                        <RankingProgression rows={progression} firstResult={data.archive.firstResult} {start} {end} viewerId={viewer?.id}
                             label="Legacy La Palabra del Día cumulative points" />
                     {/key}
                 </section>

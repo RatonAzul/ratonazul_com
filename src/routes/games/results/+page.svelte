@@ -6,12 +6,12 @@
     import GamesPageHeader from '$lib/components/games/GamesPageHeader.svelte';
     import MonthPicker from '$lib/components/shared/MonthPicker.svelte';
     import SectionSeparator from '$lib/components/shared/SectionSeparator.svelte';
-    import { gameFilterHref, games } from '$lib/utils/games';
+    import { gameFilterHref, preferredGameOptions } from '$lib/utils/games';
     import { calendarDayColors, interactiveEmptyCalendarDayClass } from '$lib/utils/shared/calendar';
     import type { PageData } from './$types';
 
     import FilledSectionIcon from '$lib/components/shared/FilledSectionIcon.svelte';
-    import { gameIcons } from '$lib/components/shared/game-icons';
+    import { preferredGameIcons } from '$lib/components/shared/game-icons';
     import RankingProgression from '$lib/components/games/RankingProgression.svelte';
     import GameRankings from '$lib/components/games/GameRankings.svelte';
 
@@ -51,7 +51,7 @@
     <GamesPageHeader title="results"
         items={[
             { label: 'games', href: '/games' },
-            ...(data.game ? [{ label: 'results', href: gameFilterHref('/games/results', query) }, { label: games[data.game].name }] : [{ label: 'results' }])
+            ...(data.game ? [{ label: 'results', href: gameFilterHref('/games/results', query) }, { label: preferredGameOptions[data.game].name }] : [{ label: 'results' }])
         ]}
         navigation={{ path: '/games/results', game: data.game, query, availableGames: data.availableGames }} />
 
@@ -79,14 +79,14 @@
             <section class="flex flex-col gap-3" aria-labelledby="results-progression">
                 <h2 id="results-progression">points progression</h2>
                 <div class="grid items-start gap-4 lg:grid-cols-(--game-columns)"
-                    style:--game-columns={`repeat(${data.boards.length}, minmax(0, 1fr))`}>
+                    style:--game-columns={`repeat(${data.boards.length === 4 ? 2 : data.boards.length}, minmax(0, 1fr))`}>
                     {#each data.boards as board, index (board.game)}
-                        {@const name = games[board.game].name}
+                        {@const name = preferredGameOptions[board.game].name}
                         {#if index > 0}<SectionSeparator class="my-0! lg:hidden" />{/if}
                         <section class="flex min-w-0 flex-col gap-2" aria-labelledby={data.game ? undefined : 'progression-' + board.game}>
                             {#if !data.game}
                                 <h3 class="plain-h3 flex items-center gap-2" id={'progression-' + board.game}>
-                                    <FilledSectionIcon icon={gameIcons[board.game]} color="aqua" compact />
+                                    <FilledSectionIcon icon={preferredGameIcons[board.game]} color="aqua" compact />
                                     {name}
                                 </h3>
                             {/if}
@@ -95,7 +95,7 @@
                             {:else if !board.rows.length}
                                 <p class="subtitle">no results in this period.</p>
                             {:else}
-                                <RankingProgression rows={board.progression} start={data.rangeStart} end={data.rangeEnd}
+                                <RankingProgression rows={board.progression} firstResult={board.firstResult} start={data.rangeStart} end={data.rangeEnd}
                                     viewerId={data.viewerId} label={`${name} cumulative points`} />
                             {/if}
                         </section>
@@ -103,7 +103,7 @@
                 </div>
             </section>
         {/if}
-        {#if data.game && data.boards[0]?.available}
+        {#if data.game && data.game !== 'rngdle' && data.boards[0]?.available}
             {@const duel = data.boards[0].duel}
             <SectionSeparator class="my-0!" />
             <section class="flex flex-col gap-3" aria-labelledby="results-duel">

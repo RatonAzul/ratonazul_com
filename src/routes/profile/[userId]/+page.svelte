@@ -1,4 +1,9 @@
 <script lang="ts">
+    import { enhance } from '$app/forms';
+    import { MinusIcon, PlusIcon } from 'phosphor-svelte';
+    import { preferredGameIcons } from '$lib/components/shared/game-icons';
+    import { preferredGameOptions, type PreferredGame } from '$lib/utils/games';
+    import RngdleUsernameForm from '$lib/components/games/RngdleUsernameForm.svelte';
     import { page } from '$app/state';
     import { goto } from '$app/navigation';
     import { signOut } from '$lib/auth-client';
@@ -25,6 +30,7 @@
     let image = $derived(form?.values?.image ?? data.profile.image ?? '');
     let showImage = $derived(form?.values?.showImage ?? data.profile.showImage);
     let color = $derived(form?.values?.color ?? data.profile.color);
+    const gameOptions = Object.keys(preferredGameOptions) as PreferredGame[];
     let logoutFailed = $state(false);
 
     async function logout() {
@@ -81,6 +87,29 @@
 
             <section class="surface-card flex flex-col gap-4 p-4">
                 <CustomH2>games</CustomH2>
+                <div class="flex flex-col gap-2">
+                    <h3 class="plain-h3">preferred games</h3>
+                    <div class="flex flex-wrap gap-2">
+                        {#each gameOptions as game (game)}
+                            {@const selected = data.gameChoices.includes(game)}
+                            {@const Icon = preferredGameIcons[game]}
+                            <form method="POST" action="?/gamePreference" use:enhance>
+                                <input type="hidden" name="game" value={game} />
+                                <button type="submit" name="mode" value={selected ? 'remove' : 'add'} aria-pressed={selected}
+                                    class="button min-h-8 px-2 py-1 {selected ? 'button-primary' : 'button-secondary'}">
+                                    <Icon class="size-4 shrink-0" aria-hidden="true" />
+                                    {preferredGameOptions[game].name}
+                                    {#if selected}<MinusIcon class="size-3.5" aria-hidden="true" />
+                                    {:else}<PlusIcon class="size-3.5" aria-hidden="true" />{/if}
+                                </button>
+                            </form>
+                        {/each}
+                    </div>
+                    {#if form?.preferenceMessage}<p class="subtitle" role="status">{form.preferenceMessage}</p>{/if}
+                </div>
+                {#if data.gameChoices.includes('rngdle')}
+                    <RngdleUsernameForm username={data.profile.rngdleUsername} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
+                {/if}
                 {#if form?.opponentMessage}
                     <p class="form-feedback {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.opponentMessage}</p>
                 {/if}

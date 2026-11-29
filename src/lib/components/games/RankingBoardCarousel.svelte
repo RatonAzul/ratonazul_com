@@ -1,13 +1,17 @@
 <script lang="ts">
     import { CaretLeftIcon, CaretRightIcon } from 'phosphor-svelte';
     import HiddenGameBoard from '$lib/components/games/HiddenGameBoard.svelte';
+    import RngdleRollCard from './RngdleRollCard.svelte';
+    import type { RngdleRoll } from '$lib/server/games/rngdle';
     import GameBoard from '$lib/components/shared/GameBoard.svelte';
     import type { displayGameResult } from '$lib/utils/game-result-summary';
     import { formatCalendarDate } from '$lib/utils/shared/calendar';
 
-    let { attempts, isaac, dates, date, onDateChange }: {
-        attempts: { id: string; date: string; board: ReturnType<typeof displayGameResult> }[];
+    let { attempts, isaac, rngdle = false, compactMetadata = false, dates, date, onDateChange }: {
+        attempts: { id: string; date: string; board: ReturnType<typeof displayGameResult>; roll?: RngdleRoll }[];
         isaac: boolean;
+        rngdle?: boolean;
+        compactMetadata?: boolean;
         dates: string[];
         date: string;
         onDateChange: (date: string) => void;
@@ -29,7 +33,11 @@
     <div class="col-start-2 row-start-1 flex min-w-0 flex-col items-center justify-center gap-1" aria-live="polite">
         <div class="flex flex-wrap items-center justify-center gap-2 {isaac ? 'min-h-[4.375rem]' : 'min-h-[6.625rem]'}">
             {#each dayAttempts as attempt (attempt.id)}
-                {#if attempt.board}
+                {#if attempt.roll}
+                    <RngdleRollCard roll={attempt.roll} {compactMetadata} />
+                {:else if rngdle}
+                    <p class="text-meta text-gray">roll hidden</p>
+                {:else if attempt.board}
                     <GameBoard rows={attempt.board.rows} words={attempt.board.words} {isaac} compact />
                 {:else}
                     <HiddenGameBoard {isaac} />
@@ -38,7 +46,9 @@
                 <p class="text-center text-meta text-gray">didn’t play that day</p>
             {/each}
         </div>
-        <time datetime={date} class="text-meta text-gray">{formatCalendarDate(date)}</time>
+        {#if !compactMetadata || !rngdle || !dayAttempts.some(attempt => attempt.roll)}
+            <time datetime={date} class="text-meta text-gray">{formatCalendarDate(date)}</time>
+        {/if}
         {#if isaac && dates.length > 1}
             <span class="text-meta text-gray">{index + 1} / {dates.length}</span>
         {/if}

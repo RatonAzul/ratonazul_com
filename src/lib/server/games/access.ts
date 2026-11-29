@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { auth } from '$lib/server/auth';
 import { db } from '$lib/server/db';
-import { sharedGames, type Game } from '$lib/utils/games';
+import { sharedGames, type PreferredGame } from '$lib/utils/games';
 import { gameOpponent, gamePreference, user } from '$lib/server/db/schema';
 
 export async function requireGamesAdmin(request: Request) {
@@ -25,7 +25,7 @@ export async function preferredOpponent(userId: string) {
 
 export async function gamePreferenceRoster() {
     const [players, preferences] = await Promise.all([registeredGamePlayers(), db.select().from(gamePreference)]);
-    const byUser = new Map<string, Game[]>();
+    const byUser = new Map<string, PreferredGame[]>();
     for (const { userId, game } of preferences) {
         const list = byUser.get(userId) ?? [];
         list.push(game);
@@ -40,22 +40,25 @@ export async function preferredGamesFor(userId: string) {
     return preferences.map(({ game }) => game);
 }
 
-export async function prefersGame(userId: string, game: Game) {
+export async function prefersGame(userId: string, game: PreferredGame) {
     const [preference] = await db.select({ game: gamePreference.game }).from(gamePreference)
         .where(and(eq(gamePreference.userId, userId), eq(gamePreference.game, game)));
     return Boolean(preference);
 }
 
-export async function setGamePreference(userId: string, game: Game, selected: boolean) {
+export async function setGamePreference(userId: string, game: PreferredGame, selected: boolean) {
     if (selected) await db.insert(gamePreference).values({ userId, game }).onConflictDoNothing();
     else await db.delete(gamePreference).where(and(eq(gamePreference.userId, userId), eq(gamePreference.game, game)));
 }
 
-export async function duelSetup(viewerId?: string, firstId: string | null = null, secondId: string | null = null) {
-    const [roster, opponentId] = await Promise.all([
+export async function duelSetup(viewerId?: string, firstId: string | null = null, secondId: string | null = null, game?: PreferredGame) {
+    const [allPlayers, opponentId] = await Promise.all([
         gamePreferenceRoster(),
         viewerId ? preferredOpponent(viewerId) : undefined
     ]);
+    const roster = game === 'rngdle' && firstId === null && secondId === null
+        ? allPlayers.filter(player => player.preferredGames.includes(game))
+        : allPlayers;
     const first = roster.find(player => player.id === firstId);
     const second = roster.find(player => player.id === secondId);
     if ((firstId !== null && !first) || (secondId !== null && !second) || (first && first.id === second?.id)) {
@@ -75,5 +78,5 @@ export async function duelSetup(viewerId?: string, firstId: string | null = null
     const right = second ?? opponents.find(player => player.id === opponentId) ?? opponents[0];
     const commonGames = left && right ? sharedGames(left.preferredGames, right.preferredGames) : [];
     if (first && second && !commonGames.length) error(400, 'These players have no preferred games in common.');
-    return { roster, players: left && right && commonGames.length ? [left, right] as const : null, commonGames };
+    return { roster: allPlayers, players: left && right && commonGames.length ? [left, right] as const : null, commonGames };
 }

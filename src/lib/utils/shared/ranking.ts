@@ -5,3 +5,9 @@ export function denseRanks(sortedScores: readonly number[]) {
         return rank;
     });
 }
+
+const pointsFormat = new Intl.NumberFormat('de-DE');
+
+export function formatPoints(points: number | null) {
+    return points === null ? '?' : pointsFormat.format(points);
+}

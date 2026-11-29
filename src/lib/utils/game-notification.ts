@@ -19,3 +19,7 @@ export function gameNotificationPuzzle({ section, title, description }: Pick<Sit
     const day = puzzle ? Number(puzzle.replaceAll(',', '')) : null;
     return { game, day: day !== null && Number.isSafeInteger(day) && day > 0 ? day : null };
 }
+
+export function gameNotificationDescription(description: string) {
+    return description.replace(puzzleHeadings.wordle, (heading, puzzle: string) => heading.replace(puzzle, puzzle.replaceAll(',', '')));
+}

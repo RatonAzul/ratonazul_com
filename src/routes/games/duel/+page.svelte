@@ -5,7 +5,7 @@
     import Body from '$lib/components/shared/Body.svelte';
     import GamesPageHeader from '$lib/components/games/GamesPageHeader.svelte';
     import FilledSectionIcon from '$lib/components/shared/FilledSectionIcon.svelte';
-    import { gameIcons } from '$lib/components/shared/game-icons';
+    import { preferredGameIcons } from '$lib/components/shared/game-icons';
     import HiddenGameBoard from '$lib/components/games/HiddenGameBoard.svelte';
     import GameBoard from '$lib/components/shared/GameBoard.svelte';
     import MonthPicker from '$lib/components/shared/MonthPicker.svelte';
@@ -13,8 +13,10 @@
     import DuelPlayerSelect from '$lib/components/games/DuelPlayerSelect.svelte';
     import PlayerResultEditor from '$lib/components/games/PlayerResultEditor.svelte';
     import PointsProgression from '$lib/components/games/PointsProgression.svelte';
+    import RngdleRollCard from '$lib/components/games/RngdleRollCard.svelte';
+    import { formatPoints } from '$lib/utils/shared/ranking';
     import GameStatsCard from '$lib/components/games/GameStatsCard.svelte';
-    import { gameFilterHref, games, sharedGames } from '$lib/utils/games';
+    import { gameFilterHref, preferredGameOptions, sharedGames } from '$lib/utils/games';
     import { defaultProfileColor, isProfileColor } from '$lib/utils/profile-colors';
     import { calendarDayColors, formatCalendarDate, interactiveEmptyCalendarDayClass } from '$lib/utils/shared/calendar';
     import type { ActionData, PageData } from './$types';
@@ -24,8 +26,8 @@
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
     const isaacMetrics = ['points', 'lives', 'time'] as const;
-    const winRateFormat = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 0 });
-    const statNumber = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+    const winRateFormat = new Intl.NumberFormat('en-GB', { useGrouping: false, style: 'percent', maximumFractionDigits: 0 });
+    const statNumber = new Intl.NumberFormat('en-GB', { useGrouping: false, maximumFractionDigits: 2 });
     let metricIndex = $state(0);
     let isaacMetric = $derived(isaacMetrics[metricIndex]);
     let expandedDays = $state<Record<string, boolean>>({});
@@ -110,8 +112,52 @@
     {@const id = day + '-' + matchup.game}
     {@const submission = form?.game === matchup.game && form.date === day ? form : null}
     {@const canSubmit = Boolean(data.matchup && day >= data.matchup.firstDate && day <= data.matchup.today)}
-    {#if !matchup.available}
+    {#if !matchup.released}
+        <p class="subtitle">{matchup.game === 'rngdle' ? 'rolls open at 00:00 UTC.' : 'the puzzle opens at 06:00 Madrid time.'}</p>
+    {:else if !matchup.available}
         <p role="status" class="subtitle">unable to load results for this game.</p>
+    {:else if matchup.game === 'rngdle'}
+        {@const expanded = expandedBoards[id] ?? false}
+        <div class="grid grid-cols-2 items-start gap-2">
+            {#each players as player, index (player.id)}
+                {@const status = playerStatus(matchup.outcome, index)}
+                {@const { color, backgroundColor } = calendarDayColors(status ? resultAccents[status] : 'gray')}
+                {@const rolls = matchup.rolls?.[index] ?? []}
+                {@const points = matchup.rollPoints?.[index]}
+                <div class="min-w-0">
+                    <button type="button" class="surface-card flex min-h-8 w-full cursor-pointer items-stretch justify-between gap-1 font-semibold hover:brightness-125 {textSize} {index === 1 ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
+                        style:border-color={color} style:color style:background-color={backgroundColor}
+                        aria-label={`${expanded ? 'Hide' : 'Show'} RNGdle rolls for both players`}
+                        aria-expanded={expanded} aria-controls={`rolls-${id}-0 rolls-${id}-1`}
+                        onclick={() => expandedBoards[id] = !expanded}>
+                        <span class="flex shrink-0 items-center px-1 sm:px-2">
+                            <CaretDownIcon size={compact ? 12 : 16} class="motion-safe:transition-transform {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
+                        </span>
+                        <span class="self-center">{matchup.hidden ? 'hidden' : status ? resultLabels[status] : rolls.length ? 'pending' : 'no result yet'}</span>
+                        <span class="flex shrink-0 items-center justify-center px-1 font-bold tabular-nums sm:min-w-24 sm:px-2" style:background-color={backgroundColor}>
+                            {matchup.hidden ? '? EP' : points !== undefined && rolls.length ? formatPoints(points) + ' EP' : '–'}
+                        </span>
+                    </button>
+                    <div id={`rolls-${id}-${index}`} hidden={!expanded}>
+                        {#if rolls.length}
+                            <div class="mt-2 grid min-w-0 gap-2">
+                                {#each rolls as roll (roll.id)}
+                                    <RngdleRollCard {roll} side={index === 1 ? 'right' : 'left'} />
+                                {/each}
+                            </div>
+                        {:else}
+                            <div class="surface-card mt-2 p-2">
+                                {#if index === data.matchup?.submissionSlot && day === data.matchup?.today}
+                                    <a href="/games" class="text-secondary text-blue hover:underline">sync your roll in games</a>
+                                {:else}
+                                    <p class="subtitle">{matchup.hidden ? 'roll hidden until you play' : 'no result yet.'}</p>
+                                {/if}
+                            </div>
+                        {/if}
+                    </div>
+                </div>
+            {/each}
+        </div>
     {:else}
         {@const expanded = expandedBoards[id] ?? Boolean(submission?.message)}
         <div class="grid grid-cols-2 gap-2">
@@ -129,7 +175,7 @@
                     class="surface-card flex min-w-0 items-stretch justify-between {compact ? 'min-h-6' : 'min-h-8'} {index === 1 ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
                     style:border-color={color} style:color style:background-color={backgroundColor}>
                     <button type="button" class="flex w-6 shrink-0 cursor-pointer items-center sm:w-8 justify-center hover:bg-bg2/50 focus-visible:bg-bg2/50"
-                        aria-label={`${expanded ? 'Hide' : 'Show'} ${games[matchup.game].name} boards`}
+                        aria-label={`${expanded ? 'Hide' : 'Show'} ${preferredGameOptions[matchup.game].name} boards`}
                         aria-expanded={expanded} aria-controls={'boards-' + id}
                         onclick={() => expandedBoards[id] = !expanded}>
                         <CaretDownIcon size={compact ? 12 : 16} class="motion-safe:transition-transform {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
@@ -197,14 +243,14 @@
 
 {#snippet individualGames(day: Matchup['days'][number], players: Matchup['players'], compact = false)}
     {#each day.matchups as matchup (matchup.game)}
-        {#if !data.game}<h5 class="mt-2 text-meta text-gray">{games[matchup.game].name}</h5>{/if}
+        {#if !data.game}<h5 class="mt-2 text-meta text-gray">{preferredGameOptions[matchup.game].name}</h5>{/if}
         {@render gameResults(matchup, players, day.date, compact)}
     {/each}
 {/snippet}
 
 {#snippet dayScoreboard(day: Matchup['days'][number], players: Matchup['players'])}
     {@const expanded = expandedDays[day.date] ?? Boolean(form?.message && form.date === day.date)}
-    {@const score = day.matchups.every(matchup => matchup.available) ? day.score : null}
+    {@const score = day.matchups.every(matchup => !matchup.released || matchup.available) ? day.score : null}
     {@const dateLabel = formatCalendarDate(day.date)}
     <button type="button" class="grid w-full cursor-pointer grid-cols-2 gap-2 hover:brightness-110"
         aria-label={`${expanded ? 'Hide' : 'Show'} games for ${dateLabel}${score ? `, score ${score.join(' to ')}` : ''}`}
@@ -240,16 +286,16 @@
 {/snippet}
 
 <Body>
-    {@const gameTitle = data.game ? games[data.game].name : 'all games'}
+    {@const gameTitle = data.game ? preferredGameOptions[data.game].name : 'all games'}
     {@const duelQuery = data.matchup ? matchupHref(data.matchup.date, period) : ''}
-    <GamesPageHeader title={gameTitle} icon={data.game ? gameIcons[data.game] : GameControllerIcon}
+    <GamesPageHeader title={gameTitle} icon={data.game ? preferredGameIcons[data.game] : GameControllerIcon}
         items={[
             { label: 'games', href: '/games' },
             ...(data.game ? [{ label: 'duel', href: gameFilterHref('/games/duel', duelQuery) }, { label: gameTitle }] : [{ label: 'duel' }])
         ]}
         navigation={{ path: '/games/duel', game: data.game, query: duelQuery, availableGames: data.matchup?.commonGames ?? [] }} />
     {#if data.matchup}
-        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, wordleStats, isaacStats, progression, rangeStart, rangeEnd, calendar } = data.matchup}
+        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, wordleStats, isaacStats, rngdleStats, progression, epTotals, firstResult, epFirstResult, rangeStart, rangeEnd, calendar } = data.matchup}
         {@const [leftPoints, rightPoints] = totalPoints ?? [0, 0]}
         <section class="flex flex-col gap-4" aria-label="Game matchup">
             <nav class="tab-nav" aria-label="Scoreboard period">
@@ -285,11 +331,12 @@
             {#if data.game && period !== 'daily'}
                 <section class="flex flex-col gap-2" aria-labelledby="game-statistics">
                     <h3 class="plain-h3" id="game-statistics">stats</h3>
-                    {#if wordleStats || isaacStats}
+                    {#if wordleStats || isaacStats || rngdleStats}
                         <div class="grid grid-cols-2 gap-2">
                             {#each players as player, index (player.id)}
                                 {@const wordle = wordleStats?.[index]}
                                 {@const isaac = isaacStats?.[index]}
+                                {@const rngdle = rngdleStats?.[index]}
                                 {#if isaac}
                                     <GameStatsCard name={player.username || player.name} color={player.color}
                                         distribution={isaac.distribution[isaacMetric]} chart={{ label: isaacMetric, cycle: cycleMetric }}
@@ -301,6 +348,14 @@
                                                     : averageLabel(isaacMetric === 'points' ? isaac.averagePoints : isaac.averageLives)
                                             },
                                             { label: 'win rate', value: winRate(isaac.games, isaac.failures) }
+                                        ]}
+                                        right={index === 1} />
+                                {:else if rngdle}
+                                    <GameStatsCard name={player.username || player.name} color={player.color}
+                                        distribution={rngdle.distribution}
+                                        summary={[
+                                            { label: 'average EP', value: averageLabel(rngdle.averageEP) },
+                                            { label: 'average badges', value: averageLabel(rngdle.averageBadges) }
                                         ]}
                                         right={index === 1} />
                                 {:else if wordle}
@@ -324,9 +379,7 @@
                 {#if data.game}
                     <SectionSeparator class="my-0!" />
                 {/if}
-                <PointsProgression points={progression} {players}
-                    startLabel={formatCalendarDate(rangeStart)}
-                    endLabel={formatCalendarDate(rangeEnd)} />
+                <PointsProgression points={progression} {players} {epTotals} {firstResult} {epFirstResult} start={rangeStart} end={rangeEnd} />
             {/if}
             {#if period === 'daily'}
                 {#each matchups as matchup, index (matchup.game)}
@@ -336,8 +389,8 @@
                         {#if !data.game}
                             <h3 class="plain-h3" id={'matchup-' + matchup.game}>
                                 <a class="inline-flex items-center gap-2 text-aqua hover:text-fg0" href={gameFilterHref('/games/duel', matchupHref(date, period), matchup.game)}>
-                                    <FilledSectionIcon icon={gameIcons[matchup.game]} color="aqua" />
-                                    {games[matchup.game].name}
+                                    <FilledSectionIcon icon={preferredGameIcons[matchup.game]} color="aqua" />
+                                    {preferredGameOptions[matchup.game].name}
                                 </a>
                             </h3>
                         {/if}
