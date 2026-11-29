@@ -19,8 +19,8 @@
         selectPlayer: (side: number, id: string) => void;
     } = $props();
 
-    const percentage = new Intl.NumberFormat('en-GB', { style: 'percent', maximumFractionDigits: 0 });
-    const average = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 2 });
+    const percentage = new Intl.NumberFormat('en-GB', { useGrouping: false, style: 'percent', maximumFractionDigits: 0 });
+    const average = new Intl.NumberFormat('en-GB', { useGrouping: false, maximumFractionDigits: 2 });
     const metrics = ['points', 'lives', 'time'] as const;
     let metricIndex = $state(0);
     let metric = $derived(metrics[metricIndex]);

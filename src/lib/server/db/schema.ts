@@ -63,10 +63,10 @@ export const gameOpponent = pgTable('game_opponent', {
 
 export const gamePreference = pgTable('game_preference', {
     userId: text('user_id').notNull().references(() => user.id, { onDelete: 'cascade' }),
-    game: text('game').$type<import('../../utils/games').Game>().notNull()
+    game: text('game').$type<import('../../utils/games').PreferredGame>().notNull()
 }, (table) => [
     primaryKey({ columns: [table.userId, table.game] }),
-    check('game_preference_known_game', sql`${table.game} in ('wordle', 'la-palabra-del-dia', 'isaaconnect')`)
+    check('game_preference_known_game', sql`${table.game} in ('wordle', 'la-palabra-del-dia', 'isaaconnect', 'rngdle')`)
 ]);
 export const legacyWordleUser = pgTable('legacy_wordle_user', {
     id: integer('id').primaryKey(),

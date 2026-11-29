@@ -1,6 +1,6 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { CaretDownIcon, GameControllerIcon, ListNumbersIcon, MinusIcon, PlusIcon, SwordIcon } from 'phosphor-svelte';
+    import { CaretDownIcon, GameControllerIcon, ListNumbersIcon, MinusIcon, PlusIcon, SwordIcon, ArrowsClockwiseIcon } from 'phosphor-svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import CustomH1 from '$lib/components/shared/CustomH1.svelte';
     import FilledSectionIcon from '$lib/components/shared/FilledSectionIcon.svelte';
@@ -8,11 +8,13 @@
     import PlayerResultEditor from '$lib/components/games/PlayerResultEditor.svelte';
     import HiddenGameBoard from '$lib/components/games/HiddenGameBoard.svelte';
     import GameRankings from '$lib/components/games/GameRankings.svelte';
+    import RngdleUsernameForm from '$lib/components/games/RngdleUsernameForm.svelte';
+    import RngdleRollCard from '$lib/components/games/RngdleRollCard.svelte';
     import GameBoard from '$lib/components/shared/GameBoard.svelte';
     import UserAvatar from '$lib/components/shared/UserAvatar.svelte';
-    import { gameIcons } from '$lib/components/shared/game-icons';
-    import { gameFilterHref, games } from '$lib/utils/games';
-    import { calendarDayColors } from '$lib/utils/shared/calendar';
+    import { preferredGameIcons } from '$lib/components/shared/game-icons';
+    import { gameFilterHref, preferredGameOptions, type PreferredGame } from '$lib/utils/games';
+    import { calendarDayColors, formatCalendarDate } from '$lib/utils/shared/calendar';
     import type { ActionData, PageData } from './$types';
 
     type Duel = NonNullable<PageData['duel']>;
@@ -20,6 +22,7 @@
     type Period = (typeof periods)[number];
     type Outcome = Duel['matchups'][number]['outcome'];
 
+    let syncingRoll = $state(false);
     let { data, form }: { data: PageData; form: ActionData } = $props();
 
     function lobbyQuery(section?: 'duel' | 'results', period?: Period) {
@@ -35,6 +38,12 @@
         const query = new URLSearchParams({ date: data.date });
         if (period !== 'daily') query.set('tab', period);
         return query;
+    }
+
+    function duelGameQuery(query: URLSearchParams, date: string) {
+        const params = new URLSearchParams(query);
+        params.set('date', date);
+        return params;
     }
 
     function accent(outcome: Outcome, index: number) {
@@ -57,17 +66,17 @@
                     {player.username || player.name}
                 </span>
                 <span class="flex shrink-0 items-center justify-center font-bold tabular-nums
-                    {compact ? 'w-10 text-secondary sm:w-14' : 'w-12 text-body sm:w-20 sm:text-card-title'}"
+                    {compact ? 'min-w-10 px-1 text-secondary sm:min-w-14' : 'w-12 text-body sm:w-20 sm:text-card-title'}"
                     style:background-color={backgroundColor}>{scores[index] ?? '–'}</span>
             </span>
         {/each}
     </div>
 {/snippet}
 
-{#snippet gameHeading(game: Duel['matchups'][number]['game'], href?: string)}
+{#snippet gameHeading(game: PreferredGame, href?: string)}
     {#snippet label()}
-        <FilledSectionIcon icon={gameIcons[game]} color="aqua" compact />
-        {games[game].name}
+        <FilledSectionIcon icon={preferredGameIcons[game]} color="aqua" compact />
+        {preferredGameOptions[game].name}
     {/snippet}
     <h3 class="plain-h3 flex items-center gap-2 text-secondary">
         {#if href}
@@ -76,6 +85,16 @@
             {@render label()}
         {/if}
     </h3>
+{/snippet}
+
+{#snippet removePreferredGame(game: PreferredGame)}
+    <form method="POST" action={`?/gamePreference&${lobbyQuery()}`} use:enhance>
+        <input type="hidden" name="game" value={game} />
+        <button type="submit" name="mode" value="remove" class="flex size-8 cursor-pointer items-center justify-center text-gray hover:text-fg0"
+            aria-label={'Remove ' + preferredGameOptions[game].name + ' from preferred games'} title="remove preferred game">
+            <MinusIcon class="size-4" aria-hidden="true" />
+        </button>
+    </form>
 {/snippet}
 
 {#snippet periodTabs(section: 'duel' | 'results', current: Period)}
@@ -102,35 +121,31 @@
     <section class="flex flex-col gap-3" aria-label="Submit today’s game results">
         {#if form?.warning}<p class="form-feedback text-yellow" role="status">{form.warning}</p>{/if}
         {#if data.submissions}
+            {@const gameCount = data.submissions.length + Number(Boolean(data.rngdle))}
+            {@const columns = gameCount === 4 ? 2 : gameCount}
             {#if data.availableGames.length}
                 <div class="flex flex-wrap gap-2" role="group" aria-label="Add preferred games">
                     {#each data.availableGames as game (game)}
-                        {@const Icon = gameIcons[game]}
+                        {@const Icon = preferredGameIcons[game]}
                         <form method="POST" action={`?/gamePreference&${lobbyQuery()}`} use:enhance>
                             <input type="hidden" name="game" value={game} />
-                            <button type="submit" name="mode" value="add" class="button button-secondary min-h-8 px-2 py-1" aria-label={'Add ' + games[game].name + ' to preferred games'}>
+                            <button type="submit" name="mode" value="add" class="button button-secondary min-h-8 px-2 py-1" aria-label={'Add ' + preferredGameOptions[game].name + ' to preferred games'}>
                                 <Icon class="size-4 shrink-0" aria-hidden="true" />
-                                <span>{games[game].name}</span>
+                                <span>{preferredGameOptions[game].name}</span>
                                 <PlusIcon class="size-3.5" aria-hidden="true" />
                             </button>
                         </form>
                     {/each}
                 </div>
             {/if}
-            {#if data.submissions.length}
-                <div class="grid items-start gap-3 lg:grid-cols-(--game-columns)"
-                    style:--game-columns={`repeat(${data.submissions.length}, minmax(0, 1fr))`}>
+            {#if gameCount}
+                <div class="grid items-start gap-3 lg:grid-cols-(--game-columns) {gameCount === 4 ? 'gap-y-6' : ''}"
+                    style:--game-columns={`repeat(${columns}, minmax(0, 1fr))`}>
                     {#each data.submissions as submission (submission.game)}
                         <div class="flex min-w-0 flex-col gap-1.5">
                             <div class="flex items-center justify-between gap-2">
                                 {@render gameHeading(submission.game)}
-                                <form method="POST" action={`?/gamePreference&${lobbyQuery()}`} use:enhance>
-                                    <input type="hidden" name="game" value={submission.game} />
-                                    <button type="submit" name="mode" value="remove" class="flex size-8 cursor-pointer items-center justify-center text-gray hover:text-fg0"
-                                        aria-label={'Remove ' + games[submission.game].name + ' from preferred games'} title="remove preferred game">
-                                        <MinusIcon class="size-4" aria-hidden="true" />
-                                    </button>
-                                </form>
+                                {@render removePreferredGame(submission.game)}
                             </div>
                             {#if !submission.available}
                                 <p class="subtitle" role="status">unable to load your result.</p>
@@ -149,19 +164,56 @@
                                     </div>
                                 </details>
                             {:else}
-                                {@const failed = form?.game === submission.game && form.date === data.date ? form.message : undefined}
+                                {@const failed = form?.game === submission.game && form.date === submission.date ? form.message : undefined}
                                 <details class="surface-card group border-l-4 border-green" open={Boolean(failed)}>
                                     <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-secondary text-green hover:bg-bg2">
                                         + add result
                                         <CaretDownIcon class="size-3.5 group-open:rotate-180" aria-hidden="true" />
                                     </summary>
                                     <div class="p-3">
-                                        <PlayerResultEditor game={submission.game} date={data.date} action={`?/submitResult&${lobbyQuery()}`} message={failed} />
+                                        <PlayerResultEditor game={submission.game} date={submission.date} action={`?/submitResult&${lobbyQuery()}`} message={failed} />
                                     </div>
                                 </details>
                             {/if}
                         </div>
                     {/each}
+                    {#if data.rngdle}
+                        <div class="flex min-w-0 flex-col gap-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                {@render gameHeading('rngdle')}
+                                {@render removePreferredGame('rngdle')}
+                            </div>
+                            {#if !data.rngdle.username}
+                                <div class="surface-card border-l-4 border-blue p-3">
+                                    <RngdleUsernameForm username={null} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
+                                </div>
+                            {:else if !data.rngdle.available}
+                                <p class="subtitle">rolls are temporarily unavailable.</p>
+                            {:else if data.rngdle.roll}
+                                <RngdleRollCard roll={data.rngdle.roll} />
+                            {:else}
+                                <form method="POST" action={`?/syncRngdle&${lobbyQuery()}`}
+                                    use:enhance={() => {
+                                        syncingRoll = true;
+                                        return async ({ update }) => { try { await update(); } finally { syncingRoll = false; } };
+                                    }}>
+                                    <button type="submit" disabled={syncingRoll}
+                                        class="surface-card-hover flex w-full cursor-pointer items-center justify-between gap-2 border-l-4 border-green px-3 py-2 text-secondary text-green disabled:opacity-50">
+                                        {syncingRoll ? 'syncing…' : 'sync result'}
+                                        <ArrowsClockwiseIcon class="size-4" aria-hidden="true" />
+                                    </button>
+                                </form>
+                            {/if}
+                            {#if data.rngdle.username && form?.rngdleMessage}
+                                <p class="form-feedback {form.rngdleSaved ? 'text-green' : 'text-red'}"
+                                    role={form.rngdleSaved ? 'status' : 'alert'}>{form.rngdleMessage}</p>
+                            {/if}
+                            {#if form?.rngdleSyncMessage}
+                                <p class="form-feedback {form.rngdleSynced ? 'text-green' : 'text-red'}"
+                                    role={form.rngdleSynced ? 'status' : 'alert'}>{form.rngdleSyncMessage}</p>
+                            {/if}
+                        </div>
+                    {/if}
                 </div>
             {/if}
         {:else}
@@ -180,13 +232,17 @@
             {@const { players, points, matchups } = duel}
             {@const winner = !points || points[0] === points[1] ? null : points[0] > points[1] ? 'first' : 'second'}
             {@render scoreboard(players, points ?? [null, null], winner)}
-            <div class="mt-2 grid gap-3 lg:grid-cols-(--game-columns)"
-                style:--game-columns={`repeat(${matchups.length}, minmax(0, 1fr))`}>
+            <div class="mt-2 grid gap-3 lg:grid-cols-(--game-columns) {matchups.length === 4 ? 'gap-y-6' : ''}"
+                style:--game-columns={`repeat(${matchups.length === 4 ? 2 : matchups.length}, minmax(0, 1fr))`}>
                 {#each matchups as matchup (matchup.game)}
+                    {@const gameQuery = duelGameQuery(pairQuery, data.duelPeriod === 'daily' ? matchup.date : data.date)}
                     <div class="flex min-w-0 flex-col gap-1">
-                        {@render gameHeading(matchup.game, gameFilterHref('/games/duel', pairQuery, matchup.game))}
+                        {@render gameHeading(matchup.game, gameFilterHref('/games/duel', gameQuery, matchup.game))}
                         {@render scoreboard(players, matchup.scores, matchup.outcome, true)}
-                        {#if matchup.hidden && data.duelPeriod === 'daily'}
+                        {#if data.duelPeriod === 'daily' && matchup.date !== data.date}
+                            <p class="text-meta text-gray">{matchup.game === 'rngdle' ? 'rolls for' : 'puzzle for'} {formatCalendarDate(matchup.date)}</p>
+                        {/if}
+                        {#if matchup.hidden && data.duelPeriod === 'daily' && matchup.game !== 'rngdle'}
                             <div class="grid grid-cols-2 justify-items-center gap-2">
                                 {#each players as player (player.id)}
                                     <div class="surface-card flex w-full justify-center p-2" role="group" aria-label={player.username || player.name}>
@@ -201,7 +257,7 @@
         {:else}
             <p class="subtitle">A duel needs two players with a preferred game in common.</p>
         {/if}
-        <a href={duelHref} class="button button-accent self-center">view duel</a>
+        <a href={duelHref} class="button button-accent mt-2 self-center">view duel</a>
     </section>
 
     <SectionSeparator />
@@ -212,7 +268,7 @@
         </a></h2>
         {@render periodTabs('results', data.resultsPeriod)}
         <GameRankings compactHeadings boards={data.results} period={data.resultsPeriod} date={data.date} query={`?${resultsQuery}`} />
-        <div class="flex flex-wrap justify-center gap-2">
+        <div class="mt-2 flex flex-wrap justify-center gap-2">
             <a href={resultsHref} class="button button-accent">view results</a>
             <a href="/games/legacy-results" class="button button-warning">view legacy results</a>
         </div>

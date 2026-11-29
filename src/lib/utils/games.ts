@@ -8,7 +8,13 @@ export const games = {
 } as const;
 export type Game = keyof typeof games;
 export function isGame(value: string): value is Game { return Object.hasOwn(games, value); }
-export function gameFilterHref(path: string, query: string | URLSearchParams, game?: Game) {
+export const preferredGameOptions = { ...games, rngdle: { name: 'rngdle' } } as const;
+export type PreferredGame = keyof typeof preferredGameOptions;
+export function isPreferredGame(value: string): value is PreferredGame {
+    return Object.hasOwn(preferredGameOptions, value);
+}
+
+export function gameFilterHref(path: string, query: string | URLSearchParams, game?: PreferredGame) {
     const params = new URLSearchParams(query);
     if (game) params.set('game', game);
     else params.delete('game');
@@ -22,6 +28,17 @@ export type Player = { id: string; name: string; username: string | null; image?
 const DAY = 86_400_000;
 const PUZZLE_ANCHOR = Date.UTC(2026, 10, 14);
 const PUZZLE_NUMBERS: Record<Game, number> = { wordle: 1974, 'la-palabra-del-dia': 1773, isaaconnect: 856 };
+
+const madridDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', dateStyle: 'short' });
+const madridHour = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Madrid', hour: 'numeric', hourCycle: 'h23' });
+
+export function currentGameDate(game?: Game, now = new Date()): string {
+    const date = madridDate.format(now);
+    if (game === 'la-palabra-del-dia' && Number(madridHour.format(now)) < 6) {
+        return new Date(Date.parse(date) - DAY).toISOString().slice(0, 10);
+    }
+    return date;
+}
 
 export function puzzleDay(game: Game, date: string): number {
     if (!validDate(date)) throw new Error('Choose a valid date.');
@@ -129,6 +146,6 @@ export function spanishWordleShare(record: WordleInput): string {
     return `La palabra del día #${record.day} ${record.score === 7 ? 'X' : record.score}/6\n\n${(record.board.match(/.{5}/gu) ?? []).map(row => [...row].map(cell => colors[cell]).join('')).join('\n')}\n\nhttps://lapalabradeldia.com/`;
 }
 
-export function sharedGames(first: readonly Game[], second: readonly Game[]) {
+export function sharedGames(first: readonly PreferredGame[], second: readonly PreferredGame[]) {
     return first.filter(game => second.includes(game));
 }

@@ -5,11 +5,7 @@ import type { GameRecord, IsaacInput, WordleInput } from '$lib/utils/games';
 
 export const firstGameDate = '2026-08-01';
 
-const madridDate = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Madrid', dateStyle: 'short' });
-
-export function currentGameDate() {
-    return madridDate.format(new Date());
-}
+export { currentGameDate } from '$lib/utils/games';
 
 export async function createGameResult(endpoint: string, actor: string, input: WordleInput | IsaacInput, playerName: string) {
     const result = await gamesRequest<GameRecord & { notification?: SiteNotification }>(endpoint, actor, 'POST', {

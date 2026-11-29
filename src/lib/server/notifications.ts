@@ -5,7 +5,7 @@ import { sendNotification } from 'web-push';
 import { db } from '$lib/server/db';
 import { calendarMember, notificationGroupMember, notificationGroupMute, notificationPreference, notificationRead, pushSubscription, user } from '$lib/server/db/schema';
 import { gamesRequest, listGames } from '$lib/server/games-api';
-import { gameNotificationPuzzle, hiddenGameNotificationDescription } from '$lib/utils/game-notification';
+import { gameNotificationDescription, gameNotificationPuzzle, hiddenGameNotificationDescription } from '$lib/utils/game-notification';
 import { games, type Game, type GameRecord } from '$lib/utils/games';
 import { isNotificationGroup, notificationGroups, type NotificationGroup } from '$lib/utils/notification-groups';
 import type { NotificationInbox, SiteNotification } from '$lib/types/notifications';
@@ -124,7 +124,9 @@ async function hideInboxGameResults(items: SiteNotification[], userId: string) {
                     .then(records => new Set(records.filter(record => record.user_id === userId).map(record => record.day)))
                     .catch(() => new Set<number>()));
             }
-            if ((await submitted.get(game))?.has(day)) return item;
+            if ((await submitted.get(game))?.has(day)) {
+                return game === 'wordle' ? { ...item, description: gameNotificationDescription(item.description) } : item;
+            }
         }
         return { ...item, description: hiddenGameNotificationDescription };
     }));
@@ -209,7 +211,7 @@ export async function deliverNotification(item: SiteNotification, excludedUserId
     }
 
     const puzzle = gameNotificationPuzzle(item);
-    const fullPayload = pushPayload(item.description);
+    const fullPayload = pushPayload(puzzle?.game === 'wordle' ? gameNotificationDescription(item.description) : item.description);
     const hiddenPayload = puzzle ? pushPayload(hiddenGameNotificationDescription) : fullPayload;
 
     let failed = 0;

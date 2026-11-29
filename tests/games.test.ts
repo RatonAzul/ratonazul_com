@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { denseRanks } from '../src/lib/utils/shared/ranking.ts';
-import { gameNotificationPuzzle } from '../src/lib/utils/game-notification.ts';
+import { compareRngdleDays } from '../src/lib/server/games/rngdle-duel.ts';
+import { rngdleRarity } from '../src/lib/utils/rngdle-rarity.ts';
+import { gameNotificationDescription, gameNotificationPuzzle } from '../src/lib/utils/game-notification.ts';
 import { gameResultSummary, isaacStatistics, pointProgression, wordleStatistics } from '../src/lib/utils/game-result-summary.ts';
 import { boardsByPoints, leaderboard, rankingPointProgression } from '../src/lib/utils/game-leaderboard.ts';
-import { calendarMonths, puzzleDay, isaacDay, isaacShare, parseIsaac, parseSpanishWordle, spanishWordleShare, playerCounts, recordDate, scoreGuess, validDate, wordleResult, wordleBoardResult, type GameRecord } from '../src/lib/utils/games.ts';
+import { calendarMonths, currentGameDate, puzzleDay, isaacDay, isaacShare, parseIsaac, parseSpanishWordle, spanishWordleShare, playerCounts, recordDate, scoreGuess, validDate, wordleResult, wordleBoardResult, type GameRecord } from '../src/lib/utils/games.ts';
 
 test('board-only Wordle stops at the first green row or scores X/6', () => {
     assert.deepEqual(wordleBoardResult('xixxx' + 'ooooo' + 'i'.repeat(20)), { board: 'xixxxooooo', score: 2, is_simple: true, words: [] });
@@ -22,6 +24,20 @@ test('Wordle and La Palabra puzzle numbers follow the November 14 2026 anchors a
         assert.equal(puzzleDay(game, '2027-01-01'), anchor + 48);
         assert.equal(puzzleDay(game, '2028-03-01') - puzzleDay(game, '2028-02-28'), 2);
         assert.throws(() => puzzleDay(game, '2026-02-29'), /valid date/);
+    }
+});
+
+test('La Palabra del Día rolls over at 06:00 in Madrid in winter and summer', () => {
+    for (const [before, release, previous, active] of [
+        ['2026-01-01T04:59:59Z', '2026-01-01T05:00:00Z', '2025-12-31', '2026-01-01'],
+        ['2026-07-01T03:59:59Z', '2026-07-01T04:00:00Z', '2026-06-30', '2026-07-01'],
+        ['2026-03-29T03:59:59Z', '2026-03-29T04:00:00Z', '2026-03-28', '2026-03-29']
+    ]) {
+        const beforeRelease = new Date(before);
+        assert.equal(currentGameDate('la-palabra-del-dia', beforeRelease), previous);
+        assert.equal(currentGameDate('la-palabra-del-dia', new Date(release)), active);
+        assert.equal(currentGameDate('wordle', beforeRelease), active);
+        assert.equal(currentGameDate('isaaconnect', beforeRelease), active);
     }
 });
 
@@ -265,4 +281,47 @@ test('ranking progression counts the best attempt per date and carries scores ac
 test('dense rankings advance once per distinct score after a large tie', () => {
     assert.deepEqual(denseRanks([...Array<number>(15).fill(3), 2, 2, 1]),
         [...Array<number>(15).fill(1), 2, 2, 3]);
+});
+
+test('RNGdle roll colors change at each official EP cutoff', () => {
+    const thresholds = [
+        [2087, 'trash', 'common', 'gray'],
+        [5802, 'common', 'uncommon', 'green'],
+        [10074, 'uncommon', 'rare', 'blue'],
+        [22293, 'rare', 'epic', 'purple'],
+        [35469, 'epic', 'anomaly', 'orange'],
+        [162292, 'anomaly', 'mythic', 'red']
+    ] as const;
+    assert.equal(rngdleRarity(0).color, 'yellow');
+    for (const [score, before, label, color] of thresholds) {
+        assert.equal(rngdleRarity(score - 1).label, before);
+        assert.equal(rngdleRarity(score).label, label);
+        assert.equal(rngdleRarity(score).color, color);
+    }
+});
+
+test('Wordle notification headings display puzzle numbers without grouping', () => {
+    assert.equal(gameNotificationDescription('Wordle 1,974 X/6\n\n⬛⬛⬛⬛⬛'), 'Wordle 1974 X/6\n\n⬛⬛⬛⬛⬛');
+});
+
+test('RNGdle duels sum EP by UTC day and only compare days both players rolled', () => {
+    const roll = (user_id: string, rolled_at: string, total_score: number) => ({
+        user_id, username: user_id, id: user_id + rolled_at, rolled_at, total_score, number: 1, badge_count: 0
+    });
+    const { matchups, visibleDates } = compareRngdleDays([
+        roll('first', '2026-11-27T23:30:00Z', 125),
+        roll('first', '2026-11-28T00:45:00+01:00', 100),
+        roll('second', '2026-11-27T23:59:00Z', 200),
+        roll('first', '2026-11-28T00:01:00Z', 0),
+        roll('second', '2026-11-29T00:10:00Z', 0),
+        roll('first', '2026-11-29T00:15:00Z', 0),
+        roll('viewer', '2026-11-27T23:00:00Z', 99)
+    ], ['first', 'second'], 'viewer');
+
+    assert.deepEqual(matchups.get('2026-11-27')?.totals, [225, 200]);
+    assert.equal(matchups.get('2026-11-27')?.outcome, 'first');
+    assert.equal(matchups.get('2026-11-28')?.outcome, null);
+    assert.equal(matchups.get('2026-11-29')?.outcome, 'draw');
+    assert.deepEqual([...visibleDates], ['2026-11-27']);
+    assert.ok(!('username' in matchups.get('2026-11-27')!.rolls[0][0]));
 });

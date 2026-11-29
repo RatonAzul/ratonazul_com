@@ -1,4 +1,4 @@
-import { SmileySadIcon, TextAaIcon, TranslateIcon } from 'phosphor-svelte';
+import { DiceFiveIcon, SmileySadIcon, TextAaIcon, TranslateIcon } from 'phosphor-svelte';
 import type { Game } from '$lib/utils/games';
 
 export const gameIcons = {
@@ -6,3 +6,5 @@ export const gameIcons = {
     'la-palabra-del-dia': TranslateIcon,
     isaaconnect: SmileySadIcon
 } satisfies Record<Game, typeof SmileySadIcon>;
+
+export const preferredGameIcons = { ...gameIcons, rngdle: DiceFiveIcon };

@@ -5,7 +5,7 @@ import { db } from '$lib/server/db';
 import { user } from '$lib/server/db/auth.schema';
 import { eq } from 'drizzle-orm';
 import { syncCalendarGameResults } from '$lib/server/calendar/game-results';
-import { createGameResult } from '$lib/server/games/results';
+import { createGameResult, currentGameDate } from '$lib/server/games/results';
 import { gamesRequest, listGames, GamesApiError } from '$lib/server/games-api';
 import { games, isGame, validDate, recordDate, puzzleDay, isaacDay, parseIsaac, parseSpanishWordle, wordleResult, wordleBoardResult, normalizeWord, type GameRecord, type IsaacInput, type WordleInput, type Solution } from '$lib/utils/games';
 import type { Actions, PageServerLoad } from './$types';
@@ -37,12 +37,13 @@ async function saveGameResult(
 export const load: PageServerLoad = async ({ request, params, url }) => {
     const actor = await requireGamesAdmin(request);
     const config = gameConfig(params.game);
-    const today = new Intl.DateTimeFormat('sv-SE', { dateStyle: 'short', timeZone: 'Europe/Madrid' }).format(new Date());
-    const currentYear = Number(today.slice(0, 4));
-    const rawYear = url.searchParams.get('year') ?? String(currentYear);
+    const now = new Date();
+    const today = currentGameDate(config.game, now);
+    const currentYear = Number(currentGameDate(undefined, now).slice(0, 4));
+    const rawYear = url.searchParams.get('year') ?? today.slice(0, 4);
     const year = Number(rawYear);
     if (!/^\d{4}$/.test(rawYear) || year < 2026 || year > currentYear) error(400, 'Choose a year from 2026 to the current year.');
-    const date = url.searchParams.get('date') ?? (year === currentYear ? today : `${year}-01-01`);
+    const date = url.searchParams.get('date') ?? (year === Number(today.slice(0, 4)) ? today : `${year}-01-01`);
     if (!validDate(date) || Number(date.slice(0, 4)) !== year) error(400, 'Choose a valid date within the selected year.');
     const players = await db.select({ id: user.id, name: user.name, username: user.username, image: user.image, showImage: user.showImage, color: user.color }).from(user).orderBy(user.name);
     const history = listGames<GameRecord>(config.endpoint, actor);
@@ -69,8 +70,9 @@ export const actions: Actions = {
         let syncingCalendar = false;
         try {
             const id = values.id ? positiveInt(values.id, 'record id') : null;
-            if (!validDate(values.date) || Number(values.date.slice(0, 4)) < 2026 || Number(values.date.slice(0, 4)) > new Date().getFullYear()) throw new Error('Choose a date from 2026 to the current year.');
-            if (values.date > new Date().toISOString().slice(0, 10)) throw new Error('Results cannot be entered for future dates.');
+            const today = currentGameDate(config.game);
+            if (!validDate(values.date) || Number(values.date.slice(0, 4)) < 2026 || Number(values.date.slice(0, 4)) > Number(today.slice(0, 4))) throw new Error('Choose a date from 2026 to the current year.');
+            if (values.date > today) throw new Error('Results can be entered once the puzzle is released.');
             const [player] = await db.select({ id: user.id, name: user.name }).from(user).where(eq(user.id, values.userId)).limit(1);
             if (!player) throw new Error('Choose a registered player.');
             const previous = id ? await gamesRequest<GameRecord>(`${config.endpoint}/${id}`, actor) : null;

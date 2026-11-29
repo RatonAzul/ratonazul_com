@@ -68,6 +68,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         totals: rankingPointProgression(attempts, start, end)
     }));
 
+    const firstResult = rows.flatMap(row => row.attempts.map(attempt => attempt.date)).sort()[0];
     const viewerId = locals.user?.id;
     let viewer = viewerId ? rows.find(row => row.profileId === viewerId)?.player : undefined;
     if (viewerId && !viewer) {
@@ -87,6 +88,6 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const counts = Object.fromEntries(days.map(day => [day.date, day.count]));
     return { archive: {
         date, period, start, end, firstMonth, lastMonth, counts, boards: [{ game: 'la-palabra-del-dia' as const, available: true, rows }],
-        progression, viewer, signedIn: Boolean(viewerId)
+        progression, firstResult, viewer, signedIn: Boolean(viewerId)
     } };
 };
