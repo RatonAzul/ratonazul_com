@@ -10,7 +10,7 @@
     } = $props()
 </script>
 
-<div class="flex flex-col gap-4 w-full">
+<div class="flex flex-col gap-8 w-full">
     {#if currentlyReadingManga.data && recentlyReadManga.data}
         <CurrentlyReadingManga currentlyReadingManga={currentlyReadingManga.data} />
         <RecentlyReadManga recentlyReadManga={recentlyReadManga.data} currentlyReadingSize={currentlyReadingManga.data?.length} />

@@ -9,6 +9,7 @@
     import GameCalendar from '$lib/components/admin/GameCalendar.svelte';
     import GameBoard from '$lib/components/shared/GameBoard.svelte';
     import GameResultEditor from '$lib/components/admin/GameResultEditor.svelte';
+    import { gameIcons } from '$lib/components/shared/game-icons';
     import { games, playerCounts, puzzleDay } from '$lib/utils/games';
     import type { PageData, ActionData } from './$types';
     let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -21,7 +22,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: games[data.game].name }]}>{games[data.game].name}</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={gameIcons[data.game]} items={[{ label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: games[data.game].name }]}>{games[data.game].name}</H1WithBreadCrumb>
     {#if form?.message}<p class="form-feedback mb-4 {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>{/if}
     {#if data.loadError}
         <div class="surface-card p-6 border-l-4 border-red" role="alert"><p class="text-red">{data.loadError}</p><a class="internal-link inline-block mt-3" href={page.url.pathname + page.url.search}>[retry loading results]</a></div>

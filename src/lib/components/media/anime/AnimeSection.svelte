@@ -10,7 +10,7 @@
     } = $props()
 </script>
 
-<div class="flex flex-col gap-4 w-full">
+<div class="flex flex-col gap-8 w-full">
     {#if currentlyWatchingAnime.data && recentlyWatchedAnime.data}
         <CurrentlyWatchingAnime currentlyWatchingAnime={currentlyWatchingAnime.data}/>
         <RecentlyWatchedAnime recentlyWatchedAnime={recentlyWatchedAnime.data} currentlyWatchingSize={currentlyWatchingAnime.data?.length} />

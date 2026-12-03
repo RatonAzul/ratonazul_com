@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { TireIcon } from 'phosphor-svelte';
     import MeetingsCarousel from "$lib/components/pick-the-grid/MeetingsCarousel.svelte";
     import Body from "$lib/components/shared/Body.svelte";
     import CustomH1 from "$lib/components/shared/CustomH1.svelte";
@@ -52,14 +53,14 @@
 </script>
 
 <Body>
-    <CustomH1 class="text-section-title">pick the grid</CustomH1>
+    <CustomH1 icon={TireIcon}>pick the grid</CustomH1>
     <MeetingsCarousel bind:selectedMeetingIndex={selectedMeetingIndex} {meetings}/>
-    <CustomH2 class="mb-3" headingClass="text-card-title" subtitle={picksSubtitle}>your picks</CustomH2>
+    <CustomH2 class="mb-3" subtitle={picksSubtitle}>your picks</CustomH2>
     <BetComponent meeting={selectedMeeting} {drivers} {positionBets} {timeBets}/>
     <MeetingBetsComponent {meetingBets} {drivers} />
     <SectionSeparator />
     <section>
-        <CustomH2 class="mb-3" headingClass="text-card-title" subtitle={standingsSubtitle}>standings</CustomH2>
+        <CustomH2 class="mb-3" subtitle={standingsSubtitle}>standings</CustomH2>
         <StandingsTable {standings} {meetings} bind:comparisonInfo />
         <PointInfo/>
     </section>

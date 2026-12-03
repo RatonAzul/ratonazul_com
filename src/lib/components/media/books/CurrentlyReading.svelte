@@ -1,6 +1,6 @@
 <script lang="ts">
     import {formatExactDate, getShortTimeFromNow, getTimeFromNow} from "$lib/utils/shared/dates.ts";
-    import ColoredSectionTitle from "$lib/components/shared/ColoredSectionTitle.svelte";
+    import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { currentlyReadingBooks}: {
         currentlyReadingBooks: CurrentlyReadingBook[]
@@ -10,7 +10,7 @@
 </script>
 
 <div class="flex flex-col gap-2 w-full">
-    <ColoredSectionTitle title="currently reading" bgColor="bg-yellow" />
+    <MediaGroupHeading title="currently reading" />
     <div class="surface-card flex min-h-42 w-full">
         {#if currentlyReadingBooks.length === 1}
             <img src="{mostRecentBook?.coverImage}" alt="{mostRecentBook?.title}" class="h-42 w-28 shrink-0 object-cover">

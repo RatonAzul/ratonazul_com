@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { GameControllerIcon } from 'phosphor-svelte';
     import { enhance } from '$app/forms';
     import CalendarEventTypeSelect from '$lib/components/shared/CalendarEventTypeSelect.svelte';
     import FormSelect from '$lib/components/shared/FormSelect.svelte';
@@ -15,7 +16,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'game results' }]}>game results</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={GameControllerIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'game results' }]}>game results</H1WithBreadCrumb>
     {#if data.loadError}
         <p class="form-feedback text-red" role="alert">{data.loadError}</p>
     {:else}

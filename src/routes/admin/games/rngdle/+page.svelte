@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { DiceFiveIcon } from 'phosphor-svelte';
     import { enhance } from '$app/forms';
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
@@ -14,7 +15,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: 'rngdle' }]}>rngdle</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={DiceFiveIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: 'rngdle' }]}>rngdle</H1WithBreadCrumb>
     {#if data.player}
         <section class="flex flex-col gap-4" aria-label="Manage RNGdle rolls">
             <div class="flex flex-wrap items-end gap-3">

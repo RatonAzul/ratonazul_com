@@ -12,5 +12,8 @@ export async function createGameResult(endpoint: string, actor: string, input: W
         ...input,
         notification: { display_name: playerName.trim() || 'unknown player' }
     });
-    if (result.notification) await deliverNotification(result.notification, input.user_id);
+    if (result.notification) {
+        await deliverNotification(result.notification, input.user_id)
+            .catch(cause => console.error(`Unable to deliver notification for saved ${endpoint} result`, cause));
+    }
 }

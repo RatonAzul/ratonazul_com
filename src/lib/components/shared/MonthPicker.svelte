@@ -1,6 +1,7 @@
 <script lang="ts">
-    import type { Snippet } from 'svelte';
+    import type { Component, Snippet } from 'svelte';
     import { onMount, tick } from 'svelte';
+    import FilledSectionIcon from '$lib/components/shared/FilledSectionIcon.svelte';
     import CustomH2 from '$lib/components/shared/CustomH2.svelte';
     import ColoredSectionTitle from '$lib/components/shared/ColoredSectionTitle.svelte';
     import { calendarMonths, calendarWeekRange, emptyCalendarDayClass, formatCalendarDate } from '$lib/utils/shared/calendar';
@@ -8,7 +9,7 @@
     let {
         date, firstDate, lastDate, lastMonth, lastYear = 9999, id = 'calendar-months',
         label = 'Calendar date picker', children, dayHref = (day) => `?date=${day}`,
-        yearHref, dayStatus, today, plainRange = false, selection = 'day', compact = false, yearInRange = false, continuous = false
+        yearHref, dayStatus, today, plainRange = false, rangeIcon, selection = 'day', compact = false, yearInRange = false, continuous = false
     }: {
         date: string;
         firstDate: string;
@@ -22,6 +23,7 @@
         yearHref?: (year: number) => string;
         today: string;
         plainRange?: boolean;
+        rangeIcon?: Component<{ class?: string }>;
         selection?: 'day' | 'week' | 'month';
         compact?: boolean;
         yearInRange?: boolean;
@@ -134,7 +136,10 @@
     <div class="mb-3 flex gap-2">
         <div class="min-w-0 flex-1" aria-live="polite" aria-atomic="true">
             {#if plainRange}
-                <h3 class="plain-h3 flex h-full items-center">{range}</h3>
+                <h3 class="plain-h3 flex h-full items-center gap-2">
+                    {#if rangeIcon}<FilledSectionIcon icon={rangeIcon} color="aqua" />{/if}
+                    {range}
+                </h3>
             {:else}
                 <ColoredSectionTitle title={range ?? ''} class="h-full" />
             {/if}

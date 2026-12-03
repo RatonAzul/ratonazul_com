@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { UsersIcon } from 'phosphor-svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import CustomH2 from '$lib/components/shared/CustomH2.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
@@ -12,7 +13,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'access' }]}>calendar access</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={UsersIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'access' }]}>calendar access</H1WithBreadCrumb>
     {#if form?.message}<p class="form-feedback mb-4" role="status">{form.message}</p>{/if}
 
     <div class="flex flex-col">

@@ -133,9 +133,9 @@
                         <span class="flex shrink-0 items-center px-1 sm:px-2">
                             <CaretDownIcon size={compact ? 12 : 16} class="motion-safe:transition-transform {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
                         </span>
-                        <span class="self-center">{matchup.hidden ? 'hidden' : status ? resultLabels[status] : rolls.length ? 'pending' : 'no result yet'}</span>
+                        <span class="self-center">{matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : rolls.length ? 'pending' : 'no result yet'}</span>
                         <span class="flex shrink-0 items-center justify-center px-1 font-bold tabular-nums sm:min-w-24 sm:px-2" style:background-color={backgroundColor}>
-                            {matchup.hidden ? '? EP' : points !== undefined && rolls.length ? formatPoints(points) + ' EP' : '–'}
+                            {matchup.hidden && matchup.played[index] ? '? EP' : points !== undefined && rolls.length ? formatPoints(points) + ' EP' : '-'}
                         </span>
                     </button>
                     <div id={`rolls-${id}-${index}`} hidden={!expanded}>
@@ -150,7 +150,7 @@
                                 {#if index === data.matchup?.submissionSlot && day === data.matchup?.today}
                                     <a href="/games" class="text-secondary text-blue hover:underline">sync your roll in games</a>
                                 {:else}
-                                    <p class="subtitle">{matchup.hidden ? 'roll hidden until you play' : 'no result yet.'}</p>
+                                    <p class="subtitle">{matchup.hidden && matchup.played[index] ? 'roll hidden until you play' : 'no result yet.'}</p>
                                 {/if}
                             </div>
                         {/if}
@@ -187,7 +187,7 @@
                         </button>
                     {:else}
                         <p class="min-w-0 flex-1 self-center font-semibold {textSize} {index === 1 ? 'pl-2 text-left sm:pl-5' : 'pr-2 text-right sm:pr-5'} {tiedPoints ? 'sr-only sm:not-sr-only' : ''}">
-                            {matchup.hidden ? 'hidden' : status ? resultLabels[status] : result ? 'pending' : 'no result yet'}
+                            {matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : result ? 'pending' : 'no result yet'}
                         </p>
                     {/if}
                     <div class="flex shrink-0 gap-px font-bold tabular-nums sm:gap-0.5 {textSize} {index === 1 ? 'flex-row-reverse' : ''}">
@@ -210,7 +210,7 @@
                             style:color={neutralPoints ? 'var(--gray)' : color}
                             style:background-color={neutralPoints ? tiedStatBackground : backgroundColor}>
                             {#if result?.points !== undefined}<span class="sr-only">Points </span>{/if}
-                            {matchup.hidden ? (matchup.game === 'isaaconnect' ? '?/4' : '?/6') : result?.score ?? '–'}
+                            {matchup.hidden && matchup.played[index] ? (matchup.game === 'isaaconnect' ? '?/4' : '?/6') : result?.score ?? '-'}
                         </span>
                     </div>
                 </article>
@@ -228,7 +228,7 @@
                                 <GameBoard rows={result.rows} words={result.words} isaac={matchup.game === 'isaaconnect'} compact />
                             {:else if canSubmit && index === data.matchup?.submissionSlot}
                                 <PlayerResultEditor game={matchup.game} date={day} action={submitAction} message={submission?.message} />
-                            {:else if matchup.hidden}
+                            {:else if matchup.hidden && matchup.played[index]}
                                 <HiddenGameBoard isaac={matchup.game === 'isaaconnect'} />
                             {:else}
                                 <p class="subtitle">no result yet.</p>

@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { UserIcon } from 'phosphor-svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
     import UserSelect from '$lib/components/shared/UserSelect.svelte';
@@ -11,7 +12,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[
+    <H1WithBreadCrumb icon={UserIcon} items={[
         { label: 'admin', href: '/admin' },
         { label: 'users', href: '/admin/users' },
         { label: 'legacy users', href: '/admin/users/legacy' },

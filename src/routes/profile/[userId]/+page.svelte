@@ -1,6 +1,6 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
-    import { MinusIcon, PlusIcon } from 'phosphor-svelte';
+    import { UserIcon, MinusIcon, PlusIcon } from 'phosphor-svelte';
     import { preferredGameIcons } from '$lib/components/shared/game-icons';
     import { preferredGameOptions, type PreferredGame } from '$lib/utils/games';
     import RngdleUsernameForm from '$lib/components/games/RngdleUsernameForm.svelte';
@@ -45,7 +45,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'profile' }]}>profile</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={UserIcon} items={[{ label: 'profile' }]}>profile</H1WithBreadCrumb>
     <div class="flex max-w-2xl flex-col gap-4">
         <div class="surface-card flex items-center gap-4 border-l-4 p-4" style:border-left-color={'var(--' + color + ')'}>
             <UserAvatar image={image.trim()} {showImage} {color} class="size-20 text-section-title" />

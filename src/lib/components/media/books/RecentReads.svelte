@@ -1,7 +1,7 @@
 <script lang="ts">
     import {formatExactDate, getShortTimeFromNow, getTimeFromNow} from "$lib/utils/shared/dates.ts";
     import Score from "$lib/components/media/generic/Score.svelte";
-    import ColoredSectionTitle from "$lib/components/shared/ColoredSectionTitle.svelte";
+    import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { recentlyReadBooks }: {
         recentlyReadBooks: RecentlyReadBook[];
@@ -9,7 +9,7 @@
 </script>
 
 <div class="flex flex-col gap-2 w-full">
-    <ColoredSectionTitle title="recent reads" bgColor="bg-green" />
+    <MediaGroupHeading title="recent reads" completed />
     <ul class="card-list" role="list">
         {#each recentlyReadBooks as book}
             <li class="surface-card flex min-h-20 w-full">

@@ -95,6 +95,16 @@ custom colors declared in `@theme inline`. Reopen the project after changing
 these settings externally. If the flake is updated, select the new paths from
 `nix develop -c sh -c 'command -v node; command -v pnpm'` under JavaScript Runtime.
 
+## Automated calendar game events
+
+Map Wordle, La Palabra del Día, and Isaaconnect to event types under
+Admin → Calendar → Game results. Choose Player 1 and Player 2 under
+Admin → Games → Calendar players. A day gets an event once both selected
+players have results. Existing selections from the original duel setup are reused. The website reconciles the last 14 puzzle days on startup
+and hourly, including days whose saved results were removed. Set
+`CALENDAR_GAME_RECONCILIATION=false` to disable the local worker. Use
+**Populate past results** for a mapped game to rebuild its full history.
+
 ## Notifications
 
 Apply the website migration with `pnpm db:migrate` and the

@@ -146,6 +146,20 @@ test('calendar summarizes Wordle wins, ties, and shared failures in Spanish', ()
     assert.equal(gameResultSummary('la-palabra-del-dia', [play('d', 5), play('c', 5)], name), 'Celia y Diego empataron con 5/6 en La Palabra del Día');
 });
 
+test('calendar ignores outside players for each of the three games', () => {
+    const selected = (id: string) => id === 'a' ? 'Ana' : id === 'b' ? 'Bea' : undefined;
+    const word = (user_id: string, score: number): GameRecord => ({
+        id: score, day: 1974, date: '2026-11-14', user_id, score, board: '', is_simple: true, words: []
+    });
+    const isaac = (user_id: string, points: number, time: number): GameRecord => ({
+        id: time, day: 856, user_id, points, lifes: 2, time, board: []
+    });
+    assert.equal(gameResultSummary('wordle', [word('a', 2), word('b', 4), word('c', 1)], selected), 'Ana ganó 2/6 vs 4/6 a Bea en el wordle');
+    assert.equal(gameResultSummary('la-palabra-del-dia', [word('a', 2), word('b', 2), word('c', 1)], selected), 'Ana y Bea empataron con 2/6 en La Palabra del Día');
+    assert.equal(gameResultSummary('wordle', [word('a', 2), word('c', 1)], selected), '');
+    assert.equal(gameResultSummary('isaaconnect', [isaac('a', 4, 90), isaac('a', 4, 30), isaac('b', 4, 60), isaac('c', 4, 10)], selected), 'Ana ganó en el Isaaconnect');
+});
+
 test('calendar ranks Isaaconnect by points, lives and time using each player’s best attempt', () => {
     const play = (user_id: string, points: number, lifes: number, time: number): GameRecord => ({
         id: time, day: 856, user_id, points, lifes, time, board: []

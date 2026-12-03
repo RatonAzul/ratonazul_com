@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { TranslateIcon } from 'phosphor-svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import Breadcrumbs from '$lib/components/shared/Breadcrumbs.svelte';
     import CustomH1 from '$lib/components/shared/CustomH1.svelte';
@@ -24,7 +25,7 @@
 </script>
 
 <Body>
-    <CustomH1 class="mb-1!">legacy results</CustomH1>
+    <CustomH1 icon={TranslateIcon} class="mb-1!">legacy results</CustomH1>
     <Breadcrumbs items={[{ label: 'games', href: '/games' }, { label: 'legacy results' }]} label="Games breadcrumb" class="mb-2" />
 
     <h3 class="plain-h3 mb-3 flex items-center gap-3">

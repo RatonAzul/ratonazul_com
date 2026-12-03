@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { BellIcon } from 'phosphor-svelte';
     import { enhance } from '$app/forms';
     import FormSelect from '$lib/components/shared/FormSelect.svelte';
     import Body from '$lib/components/shared/Body.svelte';
@@ -17,7 +18,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'notifications' }]}>notifications</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={BellIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'notifications' }]}>notifications</H1WithBreadCrumb>
     <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 p-4" use:enhance={({ cancel }) => {
         if (publishing) {
             cancel();

@@ -67,6 +67,7 @@ export async function submitResult({ locals, url, request }: RequestEvent, allow
         return { game, date };
     } catch (cause) {
         if (saved) {
+            console.error(`Unable to synchronize calendar event for ${game} on ${date}`, cause);
             return { game, date, warning: 'Result saved. The calendar summary could not be updated.' };
         }
         const status = cause instanceof GamesApiError ? ([400, 409].includes(cause.status) ? cause.status : 503) : 400;

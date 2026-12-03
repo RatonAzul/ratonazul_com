@@ -4,7 +4,7 @@
     import { MediaQuery } from 'svelte/reactivity';
     import EventTypeHighlightToggle from '$lib/components/admin/EventTypeHighlightToggle.svelte';
     import ThemeColorSelect from '$lib/components/shared/ThemeColorSelect.svelte';
-    import { ArrowDownIcon, ArrowUpIcon, DotsSixVerticalIcon, TrashIcon } from 'phosphor-svelte';
+    import { TagIcon, ArrowDownIcon, ArrowUpIcon, DotsSixVerticalIcon, TrashIcon } from 'phosphor-svelte';
     import type { CalendarEventIcon } from '$lib/utils/calendar-event-icons';
     import EventTypeIconSelect from '$lib/components/admin/EventTypeIconSelect.svelte';
     import EventTypeIcon from '$lib/components/shared/EventTypeIcon.svelte';
@@ -75,7 +75,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'event types' }]}>event types</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={TagIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'event types' }]}>event types</H1WithBreadCrumb>
 
     {#if data.loadError}
         <p class="form-feedback text-red" role="alert">{data.loadError}</p>

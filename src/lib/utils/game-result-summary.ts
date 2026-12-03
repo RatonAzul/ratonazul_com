@@ -22,16 +22,17 @@ export function gameResultOutcome(first: GameRecord, second: GameRecord): 'first
     return rank === 0 ? 'draw' : rank < 0 ? 'first' : 'second';
 }
 
-export function gameResultSummary(game: Game, records: GameRecord[], playerName: (id: string) => string): string {
-    // Isaaconnect can store multiple attempts. Use each player's best one.
-    const ordered = rankGameResults(game, records);
-    const players = [...new Set(ordered.map((record) => record.user_id))];
+export function gameResultSummary(game: Game, records: GameRecord[], playerName: (id: string) => string | undefined): string {
+    // Isaaconnect can store multiple attempts. Use each selected player's best one.
+    const best = new Map<string, { record: GameRecord; name: string }>();
+    for (const record of rankGameResults(game, records)) {
+        const name = playerName(record.user_id);
+        if (name !== undefined && !best.has(record.user_id)) best.set(record.user_id, { record, name });
+    }
+    const players = [...best.values()];
     if (players.length !== 2) return '';
 
-    const first = ordered.find((record) => record.user_id === players[0])!;
-    const second = ordered.find((record) => record.user_id === players[1])!;
-    const firstName = playerName(first.user_id);
-    const secondName = playerName(second.user_id);
+    const [{ record: first, name: firstName }, { record: second, name: secondName }] = players;
     const outcome = gameResultOutcome(first, second);
     const pair = [firstName, secondName].sort((a, b) => a.localeCompare(b, 'es')).join(' y ');
 

@@ -1,4 +1,6 @@
 <script lang="ts">
+    import { TelevisionSimpleIcon } from "phosphor-svelte";
+
     import Body from "$lib/components/shared/Body.svelte";
     import CustomH1 from "$lib/components/shared/CustomH1.svelte";
     import SectionSeparator from "$lib/components/shared/SectionSeparator.svelte";
@@ -21,7 +23,7 @@
 </script>
 
 <Body>
-    <CustomH1>media</CustomH1>
+    <CustomH1 icon={TelevisionSimpleIcon}>media</CustomH1>
     <div class="grid w-full grid-cols-1 lg:grid-cols-2 lg:gap-x-8">
 
         <div class="grid grid-cols-1 gap-8 lg:col-span-2 lg:grid-cols-2">

@@ -100,7 +100,7 @@
     <section class="grid sm:grid-cols-2 grid-cols-1 gap-4 mb-8">
         {#if meeting.isSprint}
             <fieldset class="min-w-0">
-                <legend class="section-label field-group-label bg-purple">sprint qualy</legend>
+                <legend class="plain-h3 mb-2">sprint qualy</legend>
                 <div class="flex flex-col gap-2">
                     {#each sprintQualyBets as _, i}
                         <DriverBetCard drivers={driverList} bind:bet={sprintQualyBets[i]} disabled={!isMeetingOpen}/>
@@ -108,7 +108,7 @@
                 </div>
             </fieldset>
             <fieldset class="min-w-0">
-                <legend class="section-label field-group-label bg-green">sprint race</legend>
+                <legend class="plain-h3 mb-2">sprint race</legend>
                 <div class="flex flex-col gap-2">
                     {#each sprintRaceBets as _, i}
                         <DriverBetCard drivers={driverList} bind:bet={sprintRaceBets[i]} disabled={!isMeetingOpen} />
@@ -117,7 +117,7 @@
             </fieldset>
         {/if}
         <fieldset class="min-w-0">
-            <legend class="section-label field-group-label bg-purple">qualy</legend>
+            <legend class="plain-h3 mb-2">qualy</legend>
             <div class="flex flex-col gap-2">
                 {#each qualyBets as _, i}
                     <DriverBetCard drivers={driverList} bind:bet={qualyBets[i]} disabled={!isMeetingOpen} />
@@ -126,7 +126,7 @@
             </div>
         </fieldset>
         <fieldset class="min-w-0">
-            <legend class="section-label field-group-label bg-green">race</legend>
+            <legend class="plain-h3 mb-2">race</legend>
             <div class="flex flex-col gap-2">
                 {#each raceBets as _, i}
                     <DriverBetCard

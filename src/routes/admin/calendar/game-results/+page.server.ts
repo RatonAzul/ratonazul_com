@@ -1,7 +1,7 @@
 import { fail } from '@sveltejs/kit';
 import { requireCalendarAdmin } from '$lib/server/calendar/access';
 import { calendarEventFailure, calendarEventsRequest, positiveID, type CalendarEventType } from '$lib/server/calendar/events';
-import { calendarGameResultTypes, populateCalendarGameResults, withCalendarGameLock } from '$lib/server/calendar/game-results';
+import { calendarGamePlayers, calendarGameResultTypes, populateCalendarGameResults, withCalendarGameLock } from '$lib/server/calendar/game-results';
 import { isGame } from '$lib/utils/games';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -44,11 +44,15 @@ export const actions: Actions = {
         if (!isGame(game)) return fail(400, { message: 'Choose a game.' });
 
         try {
+            const pair = await calendarGamePlayers();
+            if (!pair?.firstUserId || !pair.secondUserId) {
+                return fail(400, { message: 'Select two calendar players in Admin → Games first.' });
+            }
             const count = await populateCalendarGameResults(game, admin.id);
             if (count === null) return fail(400, { message: 'Save an event type for this game before populating past results.' });
             return { success: true, message: count
                 ? `Populated ${count} calendar ${count === 1 ? 'event' : 'events'}.`
-                : 'No past days with results from both players were found.' };
+                : 'No past days with results from both selected players were found.' };
         } catch {
             return fail(503, { message: 'Unable to finish populating past results. Run it again to retry.' });
         }

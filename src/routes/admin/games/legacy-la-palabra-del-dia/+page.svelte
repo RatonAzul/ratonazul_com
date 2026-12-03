@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { TranslateIcon } from 'phosphor-svelte';
     import GameParticipationLegend, { gameParticipationDay } from '$lib/components/admin/GameParticipationLegend.svelte';
     import LegacyCsvImport from '$lib/components/admin/LegacyCsvImport.svelte';
     import Body from '$lib/components/shared/Body.svelte';
@@ -14,7 +15,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[
+    <H1WithBreadCrumb icon={TranslateIcon} items={[
         { label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: 'legacy la palabra del día' }
     ]}>legacy la palabra del día</H1WithBreadCrumb>
 

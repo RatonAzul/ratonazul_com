@@ -1,12 +1,12 @@
 <script lang="ts">
-    import { GearIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon } from 'phosphor-svelte';
+    import { CalendarIcon, CalendarDotsIcon, ChatCircleIcon, GearIcon, PaperPlaneRightIcon, PencilIcon, PlusIcon } from 'phosphor-svelte';
+    import FilledSectionIcon from '$lib/components/shared/FilledSectionIcon.svelte';
     import EventTypeIcon from '$lib/components/shared/EventTypeIcon.svelte';
     import CalendarDateField from '$lib/components/shared/CalendarDateField.svelte';
     import CalendarEventTypeSelect from '$lib/components/shared/CalendarEventTypeSelect.svelte';
     import { calendarDayColors, formatCalendarDate, interactiveEmptyCalendarDayClass } from '$lib/utils/shared/calendar';
     import MonthPicker from '$lib/components/shared/MonthPicker.svelte';
     import Body from '$lib/components/shared/Body.svelte';
-    import ColoredSectionTitle from '$lib/components/shared/ColoredSectionTitle.svelte';
     import CustomH1 from '$lib/components/shared/CustomH1.svelte';
     import SectionSeparator from '$lib/components/shared/SectionSeparator.svelte';
     import UserAvatar from '$lib/components/shared/UserAvatar.svelte';
@@ -44,8 +44,8 @@
 </script>
 
 <Body>
-    <CustomH1>calendar</CustomH1>
-    <MonthPicker date={data.date} firstDate={data.firstDate} {dayStatus} today={data.today} />
+    <CustomH1 icon={CalendarIcon}>calendar</CustomH1>
+    <MonthPicker date={data.date} firstDate={data.firstDate} {dayStatus} today={data.today} plainRange rangeIcon={CalendarIcon} />
     <SectionSeparator />
     <section aria-labelledby="calendar-day-title">
         <h2 id="calendar-day-title" class="mb-4" aria-live="polite">
@@ -54,7 +54,10 @@
 
         <section class="flex flex-col gap-4" aria-labelledby="calendar-events-title">
             <div class="flex gap-2">
-                <ColoredSectionTitle id="calendar-events-title" title="events" bgColor="bg-yellow" class="min-w-0 flex-1 text-base" />
+                <h3 id="calendar-events-title" class="plain-h3 flex min-w-0 flex-1 items-center gap-2">
+                    <FilledSectionIcon icon={CalendarDotsIcon} color="aqua" />
+                    events
+                </h3>
                 {#if data.isAdmin}
                     <a class="action-icon h-auto min-h-8 w-12"
                         href={`/admin/calendar/events?date=${data.date}`} aria-label="Manage events" title="Manage events">
@@ -119,7 +122,10 @@
         <SectionSeparator />
 
         <section class="flex flex-col gap-4" aria-labelledby="calendar-comments-title">
-            <ColoredSectionTitle id="calendar-comments-title" title="comments" bgColor="bg-green" class="text-base" />
+            <h3 id="calendar-comments-title" class="plain-h3 flex items-center gap-2">
+                <FilledSectionIcon icon={ChatCircleIcon} color="aqua" />
+                comments
+            </h3>
             {#if data.loadError}
                 <p class="form-feedback text-red max-sm:text-xs" role="alert">{data.loadError}</p>
             {:else}

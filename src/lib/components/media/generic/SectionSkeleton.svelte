@@ -1,5 +1,5 @@
 <script lang="ts">
-    import ColoredSectionTitle from "$lib/components/shared/ColoredSectionTitle.svelte";
+    import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let {titleInProgress, titleCompleted}: {
         titleInProgress: string,
@@ -7,13 +7,13 @@
     } = $props()
 </script>
 
-<div class="flex flex-col gap-4 w-full">
+<div class="flex flex-col gap-8 w-full">
     <div class="flex flex-col gap-2 w-full">
-        <ColoredSectionTitle title={titleInProgress} bgColor="bg-yellow" />
+        <MediaGroupHeading title={titleInProgress} />
         <div class="surface-card h-42 w-full animate-pulse"></div>
     </div>
     <div class="flex flex-col gap-2 w-full">
-        <ColoredSectionTitle title={titleCompleted} bgColor="bg-green" />
+        <MediaGroupHeading title={titleCompleted} completed />
         {#each Array(3) as _, i}
             <div class="surface-card h-20 w-full"></div>
         {/each}

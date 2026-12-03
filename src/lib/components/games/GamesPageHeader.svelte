@@ -10,7 +10,7 @@
     let { title, items, icon, navigation }: {
         title: string;
         items: BreadcrumbItem[];
-        icon?: Component<{ class?: string }>;
+        icon: Component<{ class?: string }>;
         navigation?: { path: '/games/duel' | '/games/results'; game?: PreferredGame; query?: string; availableGames?: PreferredGame[] };
     } = $props();
 
@@ -20,8 +20,7 @@
     ];
 </script>
 
-<CustomH1 class="mb-1! flex items-center gap-2">
-    {#if icon}<FilledSectionIcon {icon} color="blue" />{/if}
+<CustomH1 {icon} class="mb-1!">
     {title}
 </CustomH1>
 <Breadcrumbs {items} label="Games breadcrumb" showSingle class="mb-2" />
@@ -36,7 +35,7 @@
             </a>
         {/each}
     </nav>
-    {#if navigation?.path === '/games/results'}
+    {#if navigation}
         <h3 class="plain-h3">{navigation.game ? preferredGameOptions[navigation.game].name : 'all games'}</h3>
     {/if}
 </div>

@@ -85,10 +85,6 @@
     @apply text-secondary font-normal text-gray;
   }
 
-  .field-group-label {
-    @apply mb-2 w-full text-bg0;
-  }
-
   .tag {
     @apply inline-flex w-fit items-center bg-bg3 px-2 py-1 text-meta text-fg0;
   }

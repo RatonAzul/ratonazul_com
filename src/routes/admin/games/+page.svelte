@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { GameControllerIcon, UsersIcon } from 'phosphor-svelte';
     import AdminSectionCard from '$lib/components/admin/AdminSectionCard.svelte';
     import { pageColors } from '$lib/utils/page-colors';
     import Body from '$lib/components/shared/Body.svelte';
@@ -10,12 +11,14 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'games' }]}>games</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={GameControllerIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'games' }]}>games</H1WithBreadCrumb>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {#each slugs as slug (slug)}
             <AdminSectionCard href={`/admin/games/${slug}`} title={games[slug].name} icon={gameIcons[slug]}
                 color={pageColors.games} description="view the calendar and manage daily results" />
         {/each}
+        <AdminSectionCard href="/admin/games/calendar-players" title="calendar players" icon={UsersIcon}
+            color={pageColors.games} description="choose the two players used for automatic calendar events" />
         <AdminSectionCard href="/admin/games/rngdle" title="rngdle" icon={preferredGameIcons.rngdle}
             color={pageColors.games} description="import and browse player rolls" />
         <AdminSectionCard href="/admin/games/legacy-la-palabra-del-dia" title="legacy la palabra del día"

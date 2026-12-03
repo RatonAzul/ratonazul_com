@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { TrashIcon } from 'phosphor-svelte';
+    import { CalendarDotsIcon, TrashIcon } from 'phosphor-svelte';
     import CalendarEventTypeSelect from '$lib/components/shared/CalendarEventTypeSelect.svelte';
     import CalendarDateField from '$lib/components/shared/CalendarDateField.svelte';
     import Body from '$lib/components/shared/Body.svelte';
@@ -10,7 +10,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'events' }]}>events</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={CalendarDotsIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'calendar', href: '/admin/calendar' }, { label: 'events' }]}>events</H1WithBreadCrumb>
     <form method="GET" class="mb-6 flex flex-wrap items-end gap-3">
         <CalendarDateField label="date" name="date" value={data.date} min={data.firstCalendarDate} required />
         <button type="submit" class="button button-secondary">show events</button>

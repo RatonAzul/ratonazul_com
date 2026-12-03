@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { ListNumbersIcon } from 'phosphor-svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
     import DuelComparison from '$lib/components/games/DuelComparison.svelte';
@@ -48,7 +49,7 @@
 
 <Body>
     {@const query = resultsHref(data.date, data.period)}
-    <GamesPageHeader title="results"
+    <GamesPageHeader icon={ListNumbersIcon} title="results"
         items={[
             { label: 'games', href: '/games' },
             ...(data.game ? [{ label: 'results', href: gameFilterHref('/games/results', query) }, { label: preferredGameOptions[data.game].name }] : [{ label: 'results' }])

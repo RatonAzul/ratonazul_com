@@ -10,7 +10,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'users', href: '/admin/users' }, { label: 'legacy users' }]}>
+    <H1WithBreadCrumb icon={UsersIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'users', href: '/admin/users' }, { label: 'legacy users' }]}>
         legacy users
     </H1WithBreadCrumb>
     <section class="flex flex-col gap-3" aria-labelledby="legacy-import">

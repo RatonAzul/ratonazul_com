@@ -10,7 +10,7 @@
     } = $props()
 </script>
 
-<div class="flex flex-col gap-4 w-full">
+<div class="flex flex-col gap-8 w-full">
 
     {#if currentlyReadingBooks.data && recentlyReadBooks.data}
         <CurrentlyReading currentlyReadingBooks={currentlyReadingBooks.data}/>

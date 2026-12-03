@@ -2,10 +2,12 @@ import { auth } from "$lib/server/auth";
 import { svelteKitHandler } from "better-auth/svelte-kit";
 import { building } from "$app/environment";
 import { env } from '$env/dynamic/private';
+import { startCalendarGameReconciliation } from '$lib/server/calendar/game-results';
 import { startRngdleSync } from '$lib/server/games/rngdle';
 import { startPickTheGridReminders } from '$lib/server/motorsport/reminders';
 
 export function init() {
+	if (!building && env.CALENDAR_GAME_RECONCILIATION !== 'false') startCalendarGameReconciliation();
 	if (!building && env.PICK_THE_GRID_REMINDERS !== 'false') startPickTheGridReminders();
 	if (!building && env.RNGDLE_SYNC !== 'false') startRngdleSync();
 }

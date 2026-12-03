@@ -119,26 +119,28 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     }
 
     function dayHidden(day: string) {
-        return results.some(result => result.status === 'fulfilled' && day <= result.value.puzzleDate && !result.value.visibleDates.has(day));
+        return results.some(result => result.status === 'fulfilled' && day <= result.value.puzzleDate && result.value.matchups.has(day) && !result.value.visibleDates.has(day));
     }
 
     function matchupsForDay(day: string) {
         return results.map((result, index) => {
             const game = selectedGames[index];
             const released = day <= puzzleDates[index];
-            const hidden = released && result.status === 'fulfilled' && !result.value.visibleDates.has(day);
-            const history = released && result.status === 'fulfilled' && !hidden ? result.value : undefined;
+            const history = released && result.status === 'fulfilled' ? result.value : undefined;
             const puzzle = history?.kind === 'puzzles' ? history.matchups.get(day) : undefined;
             const rolls = history?.kind === 'rolls' ? history.matchups.get(day) : undefined;
+            const played = puzzle?.results.map(Boolean) ?? rolls?.rolls.map(entries => entries.length > 0) ?? [false, false];
+            const hidden = Boolean(history && played.some(Boolean) && !history.visibleDates.has(day));
             return {
                 game,
                 available: result.status === 'fulfilled',
                 hidden,
+                played,
                 released,
-                outcome: puzzle?.outcome ?? rolls?.outcome ?? null,
-                results: puzzle?.results.map(displayGameResult) ?? [null, null],
-                rolls: rolls?.rolls ?? null,
-                rollPoints: rolls?.totals ?? null
+                outcome: hidden ? null : puzzle?.outcome ?? rolls?.outcome ?? null,
+                results: hidden ? [null, null] : puzzle?.results.map(displayGameResult) ?? [null, null],
+                rolls: hidden ? null : rolls?.rolls ?? null,
+                rollPoints: hidden ? null : rolls?.totals ?? null
             };
         });
     }

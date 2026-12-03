@@ -1,10 +1,12 @@
 <script lang="ts">
+    import type { Component, Snippet } from 'svelte';
+    import CustomH1 from './CustomH1.svelte';
     import Breadcrumbs, { type BreadcrumbItem } from './Breadcrumbs.svelte';
 
-    let { children, items }: { children?: any; items: BreadcrumbItem[] } = $props();
+    let { children, items, icon }: { children: Snippet; items: BreadcrumbItem[]; icon: Component<{ class?: string }> } = $props();
 </script>
 
-<h1 class="{items.length > 1 ? 'mb-1' : 'mb-6'}">
+<CustomH1 {icon} class={items.length > 1 ? 'mb-1!' : ''}>
     {@render children()}
-</h1>
+</CustomH1>
 <Breadcrumbs {items} label="Admin breadcrumb" />

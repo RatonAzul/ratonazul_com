@@ -67,7 +67,7 @@
                 </span>
                 <span class="flex shrink-0 items-center justify-center font-bold tabular-nums
                     {compact ? 'min-w-10 px-1 text-secondary sm:min-w-14' : 'w-12 text-body sm:w-20 sm:text-card-title'}"
-                    style:background-color={backgroundColor}>{scores[index] ?? '–'}</span>
+                    style:background-color={backgroundColor}>{scores[index] ?? '-'}</span>
             </span>
         {/each}
     </div>
@@ -106,6 +106,19 @@
     </nav>
 {/snippet}
 
+{#snippet savedResult(label: string, content: import('svelte').Snippet, score?: string | number)}
+    <details class="surface-card group border-l-4 border-blue">
+        <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-secondary text-blue hover:bg-bg2">
+            <span>{label}</span>
+            <span class="flex items-center gap-2 font-semibold tabular-nums">
+                {score ?? ''}
+                <CaretDownIcon class="size-4 motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
+            </span>
+        </summary>
+        <div class="p-3">{@render content()}</div>
+    </details>
+{/snippet}
+
 <Body>
     {@const duel = data.duel}
     {@const duelQuery = periodQuery(data.duelPeriod)}
@@ -113,10 +126,7 @@
     {@const pairQuery = duel ? new URLSearchParams({ ...Object.fromEntries(duelQuery), first: duel.players[0].id, second: duel.players[1].id }) : duelQuery}
     {@const duelHref = `/games/duel?${pairQuery}`}
     {@const resultsHref = `/games/results?${resultsQuery}`}
-    <CustomH1 class="flex items-center gap-2">
-        <FilledSectionIcon icon={GameControllerIcon} color="blue" />
-        games
-    </CustomH1>
+    <CustomH1 icon={GameControllerIcon}>games</CustomH1>
 
     <section class="flex flex-col gap-3" aria-label="Submit today’s game results">
         {#if form?.warning}<p class="form-feedback text-yellow" role="status">{form.warning}</p>{/if}
@@ -150,19 +160,12 @@
                             {#if !submission.available}
                                 <p class="subtitle" role="status">unable to load your result.</p>
                             {:else if submission.result}
-                                <details class="surface-card group border-l-4 border-blue">
-                                    <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-secondary text-blue hover:bg-bg2">
-                                        <span>result saved</span>
-                                        <span class="flex items-center gap-2 font-semibold tabular-nums">
-                                            {submission.result.score}
-                                            <CaretDownIcon class="size-4 motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
-                                        </span>
-                                    </summary>
-                                    <div class="p-3">
-                                        <GameBoard rows={submission.result.rows} words={submission.result.words}
-                                            isaac={submission.game === 'isaaconnect'} />
-                                    </div>
-                                </details>
+                                {@const result = submission.result}
+                                {#snippet board()}
+                                    <GameBoard rows={result.rows} words={result.words}
+                                        isaac={submission.game === 'isaaconnect'} />
+                                {/snippet}
+                                {@render savedResult('result saved', board, result.score)}
                             {:else}
                                 {@const failed = form?.game === submission.game && form.date === submission.date ? form.message : undefined}
                                 <details class="surface-card group border-l-4 border-green" open={Boolean(failed)}>
@@ -190,7 +193,11 @@
                             {:else if !data.rngdle.available}
                                 <p class="subtitle">rolls are temporarily unavailable.</p>
                             {:else if data.rngdle.roll}
-                                <RngdleRollCard roll={data.rngdle.roll} />
+                                {@const roll = data.rngdle.roll}
+                                {#snippet numberCard()}
+                                    <RngdleRollCard {roll} />
+                                {/snippet}
+                                {@render savedResult('number synced', numberCard)}
                             {:else}
                                 <form method="POST" action={`?/syncRngdle&${lobbyQuery()}`}
                                     use:enhance={() => {
@@ -244,10 +251,13 @@
                         {/if}
                         {#if matchup.hidden && data.duelPeriod === 'daily' && matchup.game !== 'rngdle'}
                             <div class="grid grid-cols-2 justify-items-center gap-2">
-                                {#each players as player (player.id)}
-                                    <div class="surface-card flex w-full justify-center p-2" role="group" aria-label={player.username || player.name}>
-                                        <HiddenGameBoard isaac={matchup.game === 'isaaconnect'} />
-                                    </div>
+                                {#each players as player, slot (player.id)}
+                                    {#if matchup.scores[slot] !== null}
+                                        <div class="surface-card row-start-1 flex w-full justify-center p-2 {slot === 0 ? 'col-start-1' : 'col-start-2'}"
+                                            role="group" aria-label={player.username || player.name}>
+                                            <HiddenGameBoard isaac={matchup.game === 'isaaconnect'} />
+                                        </div>
+                                    {/if}
                                 {/each}
                             </div>
                         {/if}

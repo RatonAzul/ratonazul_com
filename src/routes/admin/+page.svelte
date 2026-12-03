@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { BellIcon, CalendarIcon, GameControllerIcon, TireIcon, UsersIcon } from 'phosphor-svelte';
+    import { ShieldIcon, BellIcon, CalendarIcon, GameControllerIcon, TireIcon, UsersIcon } from 'phosphor-svelte';
     import AdminSectionCard from '$lib/components/admin/AdminSectionCard.svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
@@ -15,7 +15,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin' }]}>admin</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={ShieldIcon} items={[{ label: 'admin' }]}>admin</H1WithBreadCrumb>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {#each sections as section (section.name)}
             <AdminSectionCard href={'/admin/' + section.name} title={section.name} description={section.description}

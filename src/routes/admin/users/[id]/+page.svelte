@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { TrashIcon } from "phosphor-svelte";
+    import { UserIcon, TrashIcon } from "phosphor-svelte";
     import FormSelect from '$lib/components/shared/FormSelect.svelte';
     import Body from "$lib/components/shared/Body.svelte";
     import CustomH2 from "$lib/components/shared/CustomH2.svelte";
@@ -21,7 +21,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'users', href: '/admin/users' }, { label: data.user.username || data.user.name || data.user.email }]}>user</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={UserIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'users', href: '/admin/users' }, { label: data.user.username || data.user.name || data.user.email }]}>user</H1WithBreadCrumb>
     <CustomH2 class="mb-3">{data.user.username || data.user.name || data.user.email}</CustomH2>
 
     {#if form?.message}

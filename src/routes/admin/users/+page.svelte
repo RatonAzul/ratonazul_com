@@ -14,7 +14,7 @@
 </script>
 
 <Body>
-    <H1WithBreadCrumb items={[{ label: 'admin', href: '/admin' }, { label: 'users' }]}>users</H1WithBreadCrumb>
+    <H1WithBreadCrumb icon={UsersIcon} items={[{ label: 'admin', href: '/admin' }, { label: 'users' }]}>users</H1WithBreadCrumb>
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <CustomH2 subtitle="{data.total} registered users">users</CustomH2>
         <a href="/admin/users/legacy" class="button button-accent">

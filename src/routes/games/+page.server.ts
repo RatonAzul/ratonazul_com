@@ -127,12 +127,12 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
         }
 
         if (duelPeriod === 'daily') {
-            const hidden = available && !visibleDates.has(puzzleDate);
-            const outcome = available && !hidden ? compareGamePair(game, byDay.get(puzzleDate) ?? [], playerIds) : null;
+            const matchup = compareGamePair(game, byDay.get(puzzleDate) ?? [], playerIds);
+            const hidden = available && matchup.results.some(Boolean) && !visibleDates.has(puzzleDate);
             const hiddenScore = game === 'isaaconnect' ? '?/4' : '?/6';
             return {
-                game, date: puzzleDate, available, hidden, outcome: outcome?.outcome ?? null,
-                scores: hidden ? [hiddenScore, hiddenScore] : outcome?.results.map(record => record ? gameResultScore(record) : null) ?? [null, null]
+                game, date: puzzleDate, available, hidden, outcome: hidden ? null : matchup.outcome,
+                scores: matchup.results.map(record => record ? (hidden ? hiddenScore : gameResultScore(record)) : null)
             };
         }
 
@@ -151,8 +151,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
     if (commonGames.includes('rngdle') && rngdleRecords !== undefined) {
         const available = rngdleRecords !== null;
         const rolls = compareRngdleDays(rngdleRecords ?? [], playerIds, viewerId);
-        const hidden = available && duelPeriod === 'daily' && !rolls.visibleDates.has(rngdleDate);
         const today = rolls.matchups.get(rngdleDate);
+        const hidden = available && duelPeriod === 'daily' && Boolean(today) && !rolls.visibleDates.has(rngdleDate);
         const wins = [0, 0];
         if (duelPeriod !== 'daily') {
             for (const [day, matchup] of rolls.matchups) {
@@ -163,8 +163,8 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
             game: 'rngdle', date: rngdleDate, available, hidden,
             outcome: !available || hidden ? null : duelPeriod === 'daily' ? today?.outcome ?? null
                 : wins[0] === wins[1] ? null : wins[0] > wins[1] ? 'first' : 'second',
-            scores: !available ? [null, null] : hidden ? ['?', '?'] : duelPeriod === 'daily'
-                ? today?.totals.map((total, index) => today.rolls[index].length ? formatPoints(total) : null) ?? [null, null]
+            scores: !available ? [null, null] : duelPeriod === 'daily'
+                ? today?.totals.map((total, index) => today.rolls[index].length ? (hidden ? '?' : formatPoints(total)) : null) ?? [null, null]
                 : wins
         });
     }

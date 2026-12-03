@@ -178,8 +178,8 @@ local Motorsport demo player IDs without adding auth accounts.
   Reuse the documented typography and component styles. When requested styles
   change, update their shared definitions, migrate every relevant use across
   the site, and update the guide in the same change.
-- Media sections use `ColoredSectionTitle` with `gap-2` between a title and its
-  content and `gap-4` between the current/recent sections. Relative media dates
+- Media sections use `MediaGroupHeading` with `gap-2` between a title and its
+  content and `gap-8` between the current/recent sections. Relative media dates
   come from `src/lib/utils/shared/dates.ts`; `formatExactDate` is used for the
   hover tooltip and strict relative formatting floors elapsed units.
 - Keep browser queries separate from external API wrappers. Despite its path,
