@@ -4,11 +4,11 @@
         maxScore: number
     } = $props()
 
-    const displayMaxScore = maxScore === 100 ? 10 : maxScore
-    const displayScore = score * displayMaxScore / maxScore
+    let displayMaxScore = $derived(maxScore === 100 ? 10 : maxScore)
+    let displayScore = $derived(score * displayMaxScore / maxScore)
 </script>
 
-<div class="flex gap-1 justify-center items-center pb-1">
+<div class="flex gap-1 justify-center items-center">
     {#each Array(displayMaxScore) as _, i}
         {@const filled = displayScore - i}
 

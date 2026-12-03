@@ -17,7 +17,7 @@
     <MediaGroupHeading title="recent reads" completed />
     <ul class="card-list" role="list">
         {#each recentlyReadManga.slice(0, listSize) as manga}
-            <li><RecentMediaMiniCard recentItem={miniCardItemFromBasicManga(manga)}/></li>
+            <li><RecentMediaMiniCard recentItem={miniCardItemFromBasicManga(manga)} repeatLabel={manga.status === 'reread' ? 'Reread' : undefined} /></li>
         {/each}
     </ul>
 </div>
