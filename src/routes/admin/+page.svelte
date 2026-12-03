@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { ShieldIcon, BellIcon, CalendarIcon, GameControllerIcon, TireIcon, UsersIcon } from 'phosphor-svelte';
+    import { ShieldIcon, BellIcon, CalendarIcon, GameControllerIcon, TireIcon, TelevisionSimpleIcon, UsersIcon } from 'phosphor-svelte';
     import AdminSectionCard from '$lib/components/admin/AdminSectionCard.svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
@@ -10,6 +10,7 @@
         { name: 'calendar', icon: CalendarIcon, description: 'manage calendar access, event types and events' },
         { name: 'games', icon: GameControllerIcon, description: 'manage wordle, la palabra del día and isaaconnect results' },
         { name: 'users', icon: UsersIcon, description: 'view users and manage their roles' },
+        { name: 'media', icon: TelevisionSimpleIcon, description: 'manage imports for your media tracker' },
         { name: 'motorsport', icon: TireIcon, description: 'manage drivers, meetings and race data' }
     ] as const;
 </script>

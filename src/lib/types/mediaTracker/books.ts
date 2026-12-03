@@ -23,6 +23,7 @@ interface CurrentlyReadingBook extends BasicBookInfo {
 }
 
 interface RecentlyReadBook extends BasicBookInfo {
+    isReread?: boolean;
     rating?: number;
     review: string;
     customReview: string;

@@ -16,7 +16,7 @@
     <MediaGroupHeading title="recently watched" completed />
     <ul class="card-list" role="list">
         {#each recentlyWatchedAnime.slice(0, listSize) as anime}
-            <li><RecentMediaMiniCard recentItem={miniCardItemFromBasicAnime(anime)} /></li>
+            <li><RecentMediaMiniCard recentItem={miniCardItemFromBasicAnime(anime)} repeatLabel={anime.status === 'rewatched' ? 'Rewatch' : undefined} /></li>
         {/each}
     </ul>
 </div>

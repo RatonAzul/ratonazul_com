@@ -6,6 +6,12 @@ import {
 
 type RequestOptions = { claims?: Record<string, boolean>; signal?: AbortSignal };
 
+export class ApiResponseError extends Error {
+    constructor(public status: number, message: string, public detail?: string) {
+        super(message);
+    }
+}
+
 function generateToken(userId: string, secret: string, claims?: Record<string, boolean>): string {
     return jwt.sign({ ...claims, userId }, secret, { algorithm: 'HS256', expiresIn: '1h' });
 }
@@ -38,7 +44,9 @@ async function makeRequest<T>(
     });
 
     if (!res.ok) {
-        throw new Error(`${method} ${endpoint} failed: ${res.status}`);
+        const data = await res.json().catch(() => null);
+        const detail = typeof data?.error === 'string' ? data.error : undefined;
+        throw new ApiResponseError(res.status, `${method} ${endpoint} failed: ${res.status}`, detail);
     }
     if (res.status === 204 || res.headers.get('content-length') === '0') {
         return undefined as T;
@@ -51,14 +59,14 @@ export function createApiClient(baseUrl: string, secret: string) {
     return {
         get: <T>(endpoint: string, params?: Record<string, string>, userId = "", options?: RequestOptions) =>
             makeRequest<T>(baseUrl, secret, endpoint, 'GET', undefined, params, userId, options),
-        post: <T>(endpoint: string, body: unknown, userId = "") =>
-            makeRequest<T>(baseUrl, secret, endpoint, 'POST', body, undefined, userId),
-        put: <T>(endpoint: string, body: unknown, userId = "") =>
-            makeRequest<T>(baseUrl, secret, endpoint, 'PUT', body, undefined, userId),
+        post: <T>(endpoint: string, body: unknown, userId = "", options?: RequestOptions) =>
+            makeRequest<T>(baseUrl, secret, endpoint, 'POST', body, undefined, userId, options),
+        put: <T>(endpoint: string, body: unknown, userId = "", options?: RequestOptions) =>
+            makeRequest<T>(baseUrl, secret, endpoint, 'PUT', body, undefined, userId, options),
         patch: <T>(endpoint: string, body: unknown, userId = "") =>
             makeRequest<T>(baseUrl, secret, endpoint, 'PATCH', body, undefined, userId),
-        delete: <T>(endpoint: string, userId = "") =>
-            makeRequest<T>(baseUrl, secret, endpoint, 'DELETE', undefined, undefined, userId),
+        delete: <T>(endpoint: string, userId = "", options?: RequestOptions) =>
+            makeRequest<T>(baseUrl, secret, endpoint, 'DELETE', undefined, undefined, userId, options),
     };
 }
 
