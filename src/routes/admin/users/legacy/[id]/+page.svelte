@@ -20,7 +20,7 @@
     ]}>{data.legacy.username}</H1WithBreadCrumb>
     <section class="flex flex-col gap-3" aria-labelledby="legacy-link">
         <h2 id="legacy-link">account link</h2>
-        <div class="surface-card flex flex-col gap-3 border-l-4 border-blue p-3">
+        <div class="surface-card flex flex-col gap-3 p-3">
             <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-secondary">
                 <dt class="text-gray">legacy ID</dt><dd>{data.legacy.id}</dd>
                 <dt class="text-gray">email</dt><dd class="break-all">{data.legacy.email}</dd>

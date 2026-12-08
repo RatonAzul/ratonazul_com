@@ -105,8 +105,7 @@
                 onpointercancel={endDrag} onlostpointercapture={endDrag}>
                 {#each order as type, index (type.id)}
                     <li animate:flip={{ duration: reducedMotion.current ? 0 : 160 }}
-                        class="list-row flex-wrap border-l-4" class:opacity-60={drag?.id === type.id}
-                        style:border-left-color={`var(--${type.color})`}>
+                        class="list-row flex-wrap" class:opacity-60={drag?.id === type.id}>
                         <div class="flex items-center gap-2 md:mb-0.5 md:self-end">
                             <span class="touch-none select-none p-2 text-gray {drag ? 'cursor-grabbing' : 'cursor-grab'}"
                                 onpointerdown={(event) => startDrag(event, type.id)}

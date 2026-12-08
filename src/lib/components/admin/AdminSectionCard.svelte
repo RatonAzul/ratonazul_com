@@ -12,8 +12,7 @@
     } = $props();
 </script>
 
-<a {href} class="card-link" style:--section-color={'var(--' + color + ')'}
-    style:border-left-color="var(--section-color)">
+<a {href} class="card-link border-l-0" style:--section-color={'var(--' + color + ')'}>
     <span class="flex items-center gap-2 text-card-title" style:color="var(--section-color)">
         <FilledSectionIcon {icon} {color} />
         {title}

@@ -22,7 +22,7 @@
         <h2 id="legacy-list">legacy users <span class="text-secondary text-gray">({data.users.length})</span></h2>
         <ul class="surface-list" role="list">
             {#each data.users as legacy (legacy.id)}
-                <li class="border-l-4 {legacy.linkedName !== null ? 'border-blue' : 'border-gray'}">
+                <li>
                     <a href={`/admin/users/legacy/${legacy.id}`} class="list-row flex-wrap gap-3 hover:bg-bg2">
                         <UsersIcon class="size-5 shrink-0 text-blue" aria-hidden="true" />
                         <div class="min-w-0 flex-1">

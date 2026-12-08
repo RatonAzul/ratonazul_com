@@ -25,7 +25,7 @@
         <ul class="card-list" role="list">
             {#each data.events as event (event.id)}
                 {@const draft = form && 'id' in form && form.id === event.id ? form.input : undefined}
-                <li class="surface-card flex flex-wrap items-end gap-3 border-l-4 p-4" style:border-left-color={`var(--${event.color})`}>
+                <li class="surface-card flex flex-wrap items-end gap-3 p-4">
                     {#if event.auto_game}
                         <div class="min-w-0">
                             <p class="subtitle">automatic game result · {event.type_name}</p>

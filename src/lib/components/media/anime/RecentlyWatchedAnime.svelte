@@ -1,7 +1,7 @@
 <script lang="ts">
     import RecentMediaMiniCard from "$lib/components/media/generic/RecentMediaMiniCard.svelte";
-    import {miniCardItemFromBasicAnime} from "$lib/types/mediaTracker/generic.ts";
-    import {getRecentlyWatchedListSize} from "$lib/utils/mediaTracker/utils.ts";
+    import {miniCardItemFromBasicAnime} from "$lib/types/mediaTracker/generic";
+    import {getRecentlyWatchedListSize} from "$lib/utils/mediaTracker/utils";
     import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { recentlyWatchedAnime, currentlyWatchingSize }: {

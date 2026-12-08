@@ -17,7 +17,7 @@
     ]}>edit review</H1WithBreadCrumb>
 
     <h2 class="mb-3">{data.movie.title}</h2>
-    <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 border-l-4 border-yellow p-4">
+    <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 p-4">
         <div class="grid gap-3 sm:grid-cols-2">
             <label class="form-label">
                 watched date
