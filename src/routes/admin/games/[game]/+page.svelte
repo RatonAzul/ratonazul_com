@@ -25,7 +25,7 @@
     <H1WithBreadCrumb icon={gameIcons[data.game]} items={[{ label: 'admin', href: '/admin' }, { label: 'games', href: '/admin/games' }, { label: games[data.game].name }]}>{games[data.game].name}</H1WithBreadCrumb>
     {#if form?.message}<p class="form-feedback mb-4 {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>{/if}
     {#if data.loadError}
-        <div class="surface-card p-6 border-l-4 border-red" role="alert"><p class="text-red">{data.loadError}</p><a class="internal-link inline-block mt-3" href={page.url.pathname + page.url.search}>[retry loading results]</a></div>
+        <div class="surface-card p-6" role="alert"><p class="text-red">{data.loadError}</p><a class="internal-link inline-block mt-3" href={page.url.pathname + page.url.search}>[retry loading results]</a></div>
     {:else}
         <GameCalendar year={data.year} currentYear={data.currentYear} {counts} date={data.date} today={data.today} />
         <SectionSeparator />
@@ -61,7 +61,7 @@
                         {/if}
                     </article>
                 {:else}
-                    <div class="surface-card p-6 border-l-4 border-bg3 xl:col-span-2"><h3 class="plain-h3 mb-2">no results yet</h3><p class="text-secondary text-gray">{data.date > data.today ? 'This day is still ahead. You can enter results once it arrives.' : 'Choose a player and add their daily result.'}</p></div>
+                    <div class="surface-card p-6 xl:col-span-2"><h3 class="plain-h3 mb-2">no results yet</h3><p class="text-secondary text-gray">{data.date > data.today ? 'This day is still ahead. You can enter results once it arrives.' : 'Choose a player and add their daily result.'}</p></div>
                 {/each}
             </div>
             {#if data.date <= data.today}

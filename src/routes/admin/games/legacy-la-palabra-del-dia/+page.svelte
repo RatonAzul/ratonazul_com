@@ -32,7 +32,7 @@
             <p class="subtitle">{data.results.length} {data.results.length === 1 ? 'submission' : 'submissions'}</p>
             <div class="grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-2">
                 {#each data.results as record (record.id)}
-                    <article class="surface-card flex min-w-0 flex-col gap-1.5 border-l-4 border-green p-2">
+                    <article class="surface-card flex min-w-0 flex-col gap-1.5 p-2">
                         <div class="flex items-baseline justify-between gap-1.5">
                             <h3 class="plain-h3 min-w-0 truncate text-secondary">
                                 {#if record.username}

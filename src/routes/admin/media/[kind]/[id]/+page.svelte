@@ -1,0 +1,45 @@
+<script lang="ts">
+    import Body from '$lib/components/shared/Body.svelte';
+    import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
+    import { adminMediaKinds } from '$lib/utils/admin-media';
+    import type { ActionData, PageData } from './$types';
+
+    let { data, form }: { data: PageData; form: ActionData } = $props();
+    let section = $derived(adminMediaKinds[data.kind]);
+</script>
+
+<Body>
+    <H1WithBreadCrumb icon={section.icon} items={[
+        { label: 'admin', href: '/admin' },
+        { label: 'media', href: '/admin/media' },
+        { label: data.kind, href: data.listHref },
+        { label: 'edit' }
+    ]}>edit entry</H1WithBreadCrumb>
+
+    <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 p-4">
+        <label class="form-label">title
+            <input class="form-field" name="title" maxlength="500" required value={form?.values?.title ?? data.item.title} />
+        </label>
+        <label class="form-label">{section.creator}
+            <input class="form-field" name="creator" maxlength="500" value={form?.values?.creator ?? data.item.creator} />
+        </label>
+        <label class="form-label">image URL
+            <input class="form-field" name="image" type="url" maxlength="2000" value={form?.values?.image ?? data.item.image} />
+        </label>
+        <div class="grid gap-3 sm:grid-cols-2">
+            <label class="form-label">{section.unit} completed
+                <input class="form-field" name="progress" type="number" min="0" max="1000000"
+                    value={form?.values?.progress ?? (data.item.progress >= 0 ? data.item.progress : '')} />
+            </label>
+            <label class="form-label">total {section.unit}
+                <input class="form-field" name="total" type="number" min="1" max="1000000"
+                    value={form?.values?.total ?? (data.item.total > 0 ? data.item.total : '')} />
+            </label>
+        </div>
+        {#if form?.message}<p class="form-feedback text-red" role="alert">{form.message}</p>{/if}
+        <div class="flex gap-2">
+            <button type="submit" class="button button-primary">save</button>
+            <a href={data.listHref} class="button button-secondary">cancel</a>
+        </div>
+    </form>
+</Body>

@@ -17,7 +17,7 @@
         { label: 'edit' }
     ]}>edit movie</H1WithBreadCrumb>
 
-    <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 border-l-4 border-yellow p-4">
+    <form method="POST" class="surface-card flex max-w-xl flex-col gap-4 p-4">
         <label class="form-label">
             title
             <input class="form-field" name="title" value={form?.values?.title ?? movie.title} maxlength="500" required />

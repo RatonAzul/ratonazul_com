@@ -12,8 +12,10 @@
 
 <div class="flex flex-col gap-8 w-full">
     {#if currentlyWatchingAnime.data && recentlyWatchedAnime.data}
-        <CurrentlyWatchingAnime currentlyWatchingAnime={currentlyWatchingAnime.data}/>
-        <RecentlyWatchedAnime recentlyWatchedAnime={recentlyWatchedAnime.data} currentlyWatchingSize={currentlyWatchingAnime.data?.length} />
+        {#if currentlyWatchingAnime.data.length}
+            <CurrentlyWatchingAnime currentlyWatchingAnime={currentlyWatchingAnime.data}/>
+        {/if}
+        <RecentlyWatchedAnime recentlyWatchedAnime={recentlyWatchedAnime.data} currentlyWatchingSize={currentlyWatchingAnime.data.length} />
     {:else}
         <SectionSkeleton titleInProgress="currently watching" titleCompleted="recently watched"/>
     {/if}

@@ -28,7 +28,7 @@
         <CustomH2 class="mb-3" subtitle={`${users.length} ${users.length === 1 ? 'user' : 'users'}`}>{title}</CustomH2>
         <ul class="surface-list" role="list">
             {#each users as user (user.id)}
-                <li class="list-row flex-wrap border-l-4 {hasAccess ? 'border-green' : 'border-red'}">
+                <li class="list-row flex-wrap">
                     <div class="flex min-w-0 items-center gap-3">
                         <UserAvatar image={user.image} showImage={user.showImage} color={user.color} />
                         <div class="min-w-0 wrap-anywhere">

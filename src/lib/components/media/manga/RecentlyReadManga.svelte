@@ -1,7 +1,7 @@
 <script lang="ts">
     import RecentMediaMiniCard from "$lib/components/media/generic/RecentMediaMiniCard.svelte";
-    import {miniCardItemFromBasicManga} from "$lib/types/mediaTracker/generic.ts";
-    import {getRecentlyWatchedListSize} from "$lib/utils/mediaTracker/utils.ts";
+    import {miniCardItemFromBasicManga} from "$lib/types/mediaTracker/generic";
+    import {getRecentlyWatchedListSize} from "$lib/utils/mediaTracker/utils";
     import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { recentlyReadManga, currentlyReadingListSize }: {
@@ -9,7 +9,7 @@
         currentlyReadingListSize: number
     } = $props()
 
-    let listSize = getRecentlyWatchedListSize(currentlyReadingListSize)
+    let listSize = $derived(getRecentlyWatchedListSize(currentlyReadingListSize))
 
 </script>
 

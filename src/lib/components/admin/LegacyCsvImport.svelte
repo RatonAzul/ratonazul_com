@@ -13,7 +13,7 @@
     let pending = $state(false);
 </script>
 
-<form method="POST" action="?/import" enctype="multipart/form-data" class="surface-card flex flex-col gap-3 border-l-4 border-blue p-3"
+<form method="POST" action="?/import" enctype="multipart/form-data" class="surface-card flex flex-col gap-3 p-3"
     use:enhance={() => {
         pending = true;
         return async ({ update }) => {
