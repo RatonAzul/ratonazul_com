@@ -4,5 +4,6 @@ export function getProgressPercentage(total: number, progress: number) {
 }
 
 export function getRecentlyWatchedListSize(currentSessionCount: number) {
-    return 5 - Math.min(4, currentSessionCount);
+    // The empty current card occupies one slot too.
+    return 5 - Math.max(1, Math.min(4, currentSessionCount));
 }
