@@ -11,9 +11,13 @@
 
 <div class="flex flex-col gap-2 w-full">
     <MediaGroupHeading title="currently reading" />
-    <ul class="card-list" role="list">
-        {#each currentlyReadingManga as manga}
-            <li><CurrentMediaMiniCard currentItem={miniCardItemFromBasicManga(manga)} /></li>
-        {/each}
-    </ul>
+    {#if currentlyReadingManga.length}
+        <ul class="card-list" role="list">
+            {#each currentlyReadingManga as manga}
+                <li><CurrentMediaMiniCard currentItem={miniCardItemFromBasicManga(manga)} /></li>
+            {/each}
+        </ul>
+    {:else}
+        <p class="surface-card grid min-h-42 w-full place-items-center text-body text-gray">no manga in progress</p>
+    {/if}
 </div>

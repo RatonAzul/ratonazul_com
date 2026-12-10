@@ -12,9 +12,13 @@
 
 <div class="flex flex-col gap-2 w-full">
     <MediaGroupHeading title="currently watching" />
-    <ul class="card-list" role="list">
-        {#each currentlyWatchingAnime as anime}
-            <li><CurrentMediaMiniCard currentItem={miniCardItemFromBasicAnime(anime)} /></li>
-        {/each}
-    </ul>
+    {#if currentlyWatchingAnime.length}
+        <ul class="card-list" role="list">
+            {#each currentlyWatchingAnime as anime}
+                <li><CurrentMediaMiniCard currentItem={miniCardItemFromBasicAnime(anime)} /></li>
+            {/each}
+        </ul>
+    {:else}
+        <p class="surface-card grid min-h-42 w-full place-items-center text-body text-gray">no anime in progress</p>
+    {/if}
 </div>

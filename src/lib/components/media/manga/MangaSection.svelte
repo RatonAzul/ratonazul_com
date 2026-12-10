@@ -12,9 +12,7 @@
 
 <div class="flex flex-col gap-8 w-full">
     {#if currentlyReadingManga.data && recentlyReadManga.data}
-        {#if currentlyReadingManga.data.length}
-            <CurrentlyReadingManga currentlyReadingManga={currentlyReadingManga.data} />
-        {/if}
+        <CurrentlyReadingManga currentlyReadingManga={currentlyReadingManga.data} />
         <RecentlyReadManga recentlyReadManga={recentlyReadManga.data} currentlyReadingListSize={currentlyReadingManga.data.length} />
     {:else}
         <SectionSkeleton titleInProgress="currently reading" titleCompleted="recent reads"/>
