@@ -34,6 +34,8 @@
                 <BookSection {currentlyReadingBooks} {recentlyReadBooks}/>
             </div>
 
+            <SectionSeparator class="my-0! lg:hidden" />
+
             <div class="flex min-w-0 flex-col">
                 <CustomH2 class="mb-3">movies</CustomH2>
                 <RecentlyWatchedMovies />
@@ -47,6 +49,8 @@
                 <CustomH2 class="mb-3">anime</CustomH2>
                 <AnimeSection {currentlyWatchingAnime} {recentlyWatchedAnime}/>
             </div>
+            <SectionSeparator class="my-0! lg:hidden" />
+
             <div class="flex min-w-0 flex-col">
                 <CustomH2 class="mb-3">manga</CustomH2>
                 <MangaSection {currentlyReadingManga} {recentlyReadManga}/>
