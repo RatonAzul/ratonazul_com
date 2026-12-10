@@ -29,7 +29,4 @@
     });
 </script>
 
-<section class="flex min-w-0 flex-col gap-2" aria-labelledby="points-progression">
-    <h3 class="plain-h3" id="points-progression">graphs</h3>
-    <RankingProgression {rows} {start} {end} label="Duel cumulative points" {epTotals} {firstResult} {epFirstResult} duel />
-</section>
+<RankingProgression {rows} {start} {end} label="Duel cumulative points" {epTotals} {firstResult} {epFirstResult} duel />
