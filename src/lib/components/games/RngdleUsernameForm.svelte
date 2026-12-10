@@ -1,11 +1,11 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
 
-    let { username, message, saved }: { username: string | null; message?: string; saved?: boolean } = $props();
+    let { username, message, saved, action = '?/saveRngdle' }: { action?: string; username: string | null; message?: string; saved?: boolean } = $props();
     let saving = $state(false);
 </script>
 
-<form method="POST" action="?/saveRngdle" class="flex flex-wrap items-end gap-2" use:enhance={() => {
+<form method="POST" {action} class="flex flex-wrap items-end gap-2" use:enhance={() => {
     saving = true;
     return async ({ update }) => { try { await update(); } finally { saving = false; } };
 }}>

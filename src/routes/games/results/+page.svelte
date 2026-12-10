@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { resultsPeriods, type GamePeriod } from '$lib/utils/game-periods';
     import { ListNumbersIcon } from 'phosphor-svelte';
     import { goto } from '$app/navigation';
     import { page } from '$app/state';
@@ -17,9 +18,9 @@
     import GameRankings from '$lib/components/games/GameRankings.svelte';
 
     let { data }: { data: PageData } = $props();
-    const periods = ['daily', 'weekly', 'monthly', 'global'] as const;
 
-    function resultsHref(date: string, period: (typeof periods)[number]) {
+
+    function resultsHref(date: string, period: GamePeriod) {
         const query = new URLSearchParams({ date });
         if (period !== 'daily') query.set('tab', period);
         if (data.game) {
@@ -58,7 +59,7 @@
 
     <div class="flex flex-col gap-4">
         <nav class="tab-nav" aria-label="Results period">
-            {#each periods as option (option)}
+            {#each resultsPeriods as option (option)}
                 <a class="tab-link" href={resultsHref(data.date, option)} data-sveltekit-noscroll
                     aria-current={data.period === option ? 'page' : undefined}>{option}</a>
             {/each}

@@ -8,6 +8,7 @@ import { preferredGamesFor, registeredGamePlayers } from '$lib/server/games/acce
 import { currentGameDate, firstGameDate as firstDate } from '$lib/server/games/results';
 import { gameFilterHref, games, isGame, isPreferredGame, preferredGameOptions, recordDate, validDate, type PreferredGame, type GameRecord } from '$lib/utils/games';
 import { gamePoints, rankingPointProgression } from '$lib/utils/game-leaderboard';
+import { gamePeriodFilter, requestedPeriod, resultsPeriods } from '$lib/utils/game-periods';
 import { calendarMonths, calendarWeekRange } from '$lib/utils/shared/calendar';
 import type { PageServerLoad } from './$types';
 
@@ -36,8 +37,8 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     const selectedGames = game ? [game] : availableGames;
     const puzzleGames = selectedGames.filter(isGame);
 
-    const tab = url.searchParams.get('tab');
-    const period = tab === 'weekly' || tab === 'monthly' || tab === 'global' ? tab : 'daily';
+    const period = requestedPeriod(url.searchParams.get('tab'), resultsPeriods) ?? 'daily';
+    const inPeriod = gamePeriodFilter(date);
     const { start, end } = calendarWeekRange(date);
     const month = date.slice(0, 7);
     const year = date.slice(0, 4);
@@ -52,20 +53,16 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         return day < first ? day : first;
     }, firstDate);
     if (date < calendarFirst) error(400, 'Choose a past or current game date.');
-    const rangeStart = period === 'weekly' ? start : period === 'monthly' ? month + '-01' : period === 'global' ? calendarFirst : date;
+    const yearStart = year + '-01-01';
+    const rangeStart = period === 'weekly' ? start : period === 'monthly' ? month + '-01'
+        : period === 'yearly' ? (yearStart < calendarFirst ? calendarFirst : yearStart)
+        : period === 'global' ? calendarFirst : date;
     const rangeLast = period === 'weekly' ? new Date(Date.parse(end) - 86_400_000).toISOString().slice(0, 10)
         : period === 'monthly' ? calendarMonths(Number(year))[Number(date.slice(5, 7)) - 1].dates.at(-1) ?? today
-        : period === 'global' ? today : date;
+        : period === 'yearly' ? year + '-12-31' : period === 'global' ? today : date;
     const rangeEnd = rangeLast < today ? rangeLast : today;
     const profiles = new Map(players.map(player => [player.id, player]));
     const calendar: Record<string, number> = {};
-
-    function inPeriod(day: string) {
-        if (period === 'daily') return day === date;
-        if (period === 'weekly') return day >= start && day < end;
-        if (period === 'monthly') return day.startsWith(month + '-');
-        return true;
-    }
 
     const puzzleBoards = histories.map((history, index) => {
         const game = puzzleGames[index];
@@ -79,7 +76,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
             const day = recordDate(record);
             if (day < firstDate || day > puzzleDate) return false;
             dayRecords.add(day);
-            return inPeriod(day);
+            return inPeriod(day, period, date);
         });
         for (const day of dayRecords) calendar[day] = (calendar[day] ?? 0) + 1;
         const visibleDates = submittedGameDates(history.value, locals.user?.id);

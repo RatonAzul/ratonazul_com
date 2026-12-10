@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { defaultGamePeriod, duelPeriods, gamePeriodFilter, requestedPeriod, resultsPeriods, sharedGameDays } from '../src/lib/utils/game-periods.ts';
 import { denseRanks } from '../src/lib/utils/shared/ranking.ts';
 import { compareRngdleDays } from '../src/lib/server/games/rngdle-duel.ts';
 import { rngdleRarity } from '../src/lib/utils/rngdle-rarity.ts';
@@ -338,4 +339,37 @@ test('RNGdle duels sum EP by UTC day and only compare days both players rolled',
     assert.equal(matchups.get('2026-11-29')?.outcome, 'draw');
     assert.deepEqual([...visibleDates], ['2026-11-27']);
     assert.ok(!('username' in matchups.get('2026-11-27')!.rolls[0][0]));
+});
+
+test('lobby chooses daily, weekly, then monthly using the active puzzle and Madrid calendar', () => {
+    const inPeriod = gamePeriodFilter('2026-12-07'); // Monday
+    const dates = (...days: string[]) => days.map(day => ({ day, puzzleDate: '2026-12-06' }));
+    assert.equal(defaultGamePeriod(inPeriod, dates('2026-12-01', '2026-12-07', '2026-12-06'), 'global'), 'daily');
+    assert.equal(defaultGamePeriod(inPeriod, dates('2026-12-01', '2026-12-07'), 'yearly'), 'weekly');
+    assert.equal(defaultGamePeriod(inPeriod, dates('2026-12-01'), 'yearly'), 'monthly');
+    assert.equal(defaultGamePeriod(inPeriod, dates('2026-11-30'), 'global'), 'global');
+    assert.equal(defaultGamePeriod(inPeriod, [], 'yearly'), 'yearly');
+});
+
+test('yearly is limited to the selected calendar year and explicit Daily is valid', () => {
+    const inPeriod = gamePeriodFilter('2026-01-01');
+    assert.equal(inPeriod('2025-12-31', 'weekly', '2026-01-01'), true);
+    assert.equal(inPeriod('2025-12-31', 'yearly', '2026-01-01'), false);
+    assert.equal(inPeriod('2026-12-31', 'yearly', '2026-01-01'), true);
+    assert.equal(requestedPeriod('daily', duelPeriods), 'daily');
+    assert.equal(requestedPeriod('yearly', duelPeriods), undefined);
+    assert.equal(requestedPeriod('yearly', resultsPeriods), 'yearly');
+    assert.equal(requestedPeriod('invalid', resultsPeriods), undefined);
+    assert.equal(requestedPeriod(null, resultsPeriods), undefined);
+});
+
+test('a duel day needs both players in the same game, regardless of ties or duplicates', () => {
+    assert.deepEqual(sharedGameDays([
+        { day: '2026-12-01', playerId: 'first' },
+        { day: '2026-12-01', playerId: 'other' },
+        { day: '2026-12-02', playerId: 'second' },
+        { day: '2026-12-03', playerId: 'first' },
+        { day: '2026-12-03', playerId: 'first' },
+        { day: '2026-12-03', playerId: 'second' }
+    ], ['first', 'second']), ['2026-12-03']);
 });

@@ -15,26 +15,25 @@
     import { preferredGameIcons } from '$lib/components/shared/game-icons';
     import { gameFilterHref, preferredGameOptions, type PreferredGame } from '$lib/utils/games';
     import { calendarDayColors, formatCalendarDate } from '$lib/utils/shared/calendar';
+    import { duelPeriods, resultsPeriods, type GamePeriod } from '$lib/utils/game-periods';
     import type { ActionData, PageData } from './$types';
 
     type Duel = NonNullable<PageData['duel']>;
-    const periods = ['daily', 'weekly', 'monthly', 'global'] as const;
-    type Period = (typeof periods)[number];
     type Outcome = Duel['matchups'][number]['outcome'];
 
     let syncingRoll = $state(false);
     let { data, form }: { data: PageData; form: ActionData } = $props();
 
-    function lobbyQuery(section?: 'duel' | 'results', period?: Period) {
-        const duel = section === 'duel' ? period : data.duelPeriod;
-        const results = section === 'results' ? period : data.resultsPeriod;
+    function lobbyQuery(section?: 'duel' | 'results', period?: GamePeriod) {
+        const duel = section === 'duel' ? period : data.requestedDuel;
+        const results = section === 'results' ? period : data.requestedResults;
         const query = new URLSearchParams();
-        if (duel && duel !== 'daily') query.set('duel', duel);
-        if (results && results !== 'daily') query.set('results', results);
+        if (duel) query.set('duel', duel);
+        if (results) query.set('results', results);
         return query;
     }
 
-    function periodQuery(period: Period) {
+    function periodQuery(period: GamePeriod) {
         const query = new URLSearchParams({ date: data.date });
         if (period !== 'daily') query.set('tab', period);
         return query;
@@ -97,9 +96,9 @@
     </form>
 {/snippet}
 
-{#snippet periodTabs(section: 'duel' | 'results', current: Period)}
+{#snippet periodTabs(section: 'duel' | 'results', current: GamePeriod)}
     <nav class="tab-nav" aria-label={section === 'duel' ? 'Duel period' : 'Results period'}>
-        {#each periods as period (period)}
+        {#each (section === 'duel' ? duelPeriods : resultsPeriods) as period (period)}
             <a href={`/games?${lobbyQuery(section, period)}`} class="tab-link" data-sveltekit-noscroll
                 aria-current={current === period ? 'page' : undefined}>{period}</a>
         {/each}
@@ -188,7 +187,7 @@
                             </div>
                             {#if !data.rngdle.username}
                                 <div class="surface-card border-l-4 border-blue p-3">
-                                    <RngdleUsernameForm username={null} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
+                                    <RngdleUsernameForm action={`?/saveRngdle&${lobbyQuery()}`} username={null} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
                                 </div>
                             {:else if !data.rngdle.available}
                                 <p class="subtitle">rolls are temporarily unavailable.</p>

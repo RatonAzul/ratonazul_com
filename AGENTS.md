@@ -41,7 +41,10 @@ page also attempts to prefetch in its universal load function.
   exposes membership to all navbars.
 - `src/routes/profile/[userId]/`: owner-only profile editing and account deletion
   using Better Auth. The header links to the current user's profile.
-- `src/routes/games/` is the Games lobby with today’s duel totals, individual game scores, and a top-three preview of today’s standings, with headings and bottom links to the full views.
+- `src/routes/games/` is the Games lobby with duel totals, individual game scores, and a top-three preview of the standings, with headings and bottom links to the full views.
+  The lobby defaults each preview to the nearest period with activity: a shared
+  matchup for Duel, or any result in a shown game for Results. The fallbacks
+  are Global and Yearly respectively; explicit URL tabs take precedence.
   `src/routes/games/duel/` compares two selected registered players and
   supports an optional `game` query filter, as does Results. Duel compares only shared preferred games and offers only compatible opponents. Users add or remove preferred games individually at the lobby. New accounts start with none. Only preferred games can be submitted, and Results includes saved games regardless of preferences. The scoreboard dropdowns update the URL pair.
   Signed-in viewers default to themselves and their preferred opponent, managed
