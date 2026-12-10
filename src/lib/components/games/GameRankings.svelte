@@ -1,4 +1,5 @@
 <script lang="ts">
+    import type { GamePeriod } from '$lib/utils/game-periods';
     import { formatPoints } from '$lib/utils/shared/ranking';
     import { CaretDoubleDownIcon, CaretDownIcon, CaretLeftIcon, CaretRightIcon, StarIcon } from 'phosphor-svelte';
     import { MediaQuery } from 'svelte/reactivity';
@@ -33,7 +34,7 @@
                 attempts: { id: string; date: string; points: number | null; board: ReturnType<typeof displayGameResult>; roll?: RngdleRoll }[];
             }[];
         }[];
-        period: 'daily' | 'weekly' | 'monthly' | 'global';
+        period: GamePeriod;
         date: string;
         query: string;
         headingHref?: string;

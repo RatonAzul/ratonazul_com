@@ -10,15 +10,11 @@ import { rngdleRankingRolls, rngdleRollDate, rngdleRolls, rngdleUsernameFor, sav
 import { compareRngdleDays } from '$lib/server/games/rngdle-duel';
 import { formatPoints } from '$lib/utils/shared/ranking';
 import { rngdleRanking } from '$lib/server/games/rngdle-ranking';
-import { calendarWeekRange } from '$lib/utils/shared/calendar';
+import { defaultGamePeriod, duelPeriods, gamePeriodFilter, requestedPeriod, resultsPeriods, sharedGameDays } from '$lib/utils/game-periods';
 import type { Actions, PageServerLoad } from './$types';
 
 const gameIds = Object.keys(games) as Game[];
 const previewLimit = 3;
-
-function readPeriod(value: string | null): 'daily' | 'weekly' | 'monthly' | 'global' {
-    return value === 'weekly' || value === 'monthly' || value === 'global' ? value : 'daily';
-}
 
 export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
     setHeaders({ 'Cache-Control': 'private, no-store' });
@@ -27,27 +23,21 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
     const date = currentGameDate(undefined, now);
     const rngdleDate = now.toISOString().slice(0, 10);
     const puzzleDates = gameIds.map(game => currentGameDate(game, now));
-    const duelPeriod = readPeriod(url.searchParams.get('duel'));
-    const resultsPeriod = readPeriod(url.searchParams.get('results'));
+    const requestedDuel = requestedPeriod(url.searchParams.get('duel'), duelPeriods);
+    const requestedResults = requestedPeriod(url.searchParams.get('results'), resultsPeriods);
     const reader = viewerId ?? 'public-games';
-    const { start, end } = calendarWeekRange(date);
-
-    function inPeriod(day: string, period: ReturnType<typeof readPeriod>, puzzleDate: string) {
-        if (period === 'daily') return day === puzzleDate;
-        if (period === 'weekly') return day >= start && day < end;
-        if (period === 'monthly') return day.slice(0, 7) === date.slice(0, 7);
-        return true;
-    }
+    const inPeriod = gamePeriodFilter(date);
+    const dailyOnly = requestedResults === 'daily' && requestedDuel === 'daily';
 
     const rngdleEnabled = viewerId ? prefersGame(viewerId, 'rngdle') : Promise.resolve(false);
     const rngdleHistory = rngdleEnabled.then(enabled => enabled || !viewerId
-        ? rngdleRankingRolls(reader, resultsPeriod === 'daily' && duelPeriod === 'daily' ? rngdleDate : undefined).catch(() => null)
+        ? rngdleRankingRolls(reader, dailyOnly ? rngdleDate : undefined).catch(() => null)
         : undefined);
     const [pairing, matches] = await Promise.all([
         duelSetup(viewerId),
         Promise.allSettled(gameIds.map((game, index) => listGames<GameRecord>(games[game].endpoint, reader,
-            duelPeriod !== 'daily' || resultsPeriod !== 'daily' ? undefined
-                : game === 'isaaconnect' ? { day: String(puzzleDay(game, puzzleDates[index])) } : { date: puzzleDates[index] })))
+            dailyOnly ? game === 'isaaconnect' ? { day: String(puzzleDay(game, puzzleDates[index])) } : { date: puzzleDates[index] }
+                : undefined)))
     ]);
     const { roster, players, commonGames } = pairing;
     const profiles = new Map(roster.map(player => [player.id, player]));
@@ -63,6 +53,26 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
         return [{ game, puzzleDate, available: match.status === 'fulfilled', records, visibleDates: submittedGameDates(records, viewerId) }];
     });
 
+    const rngdleRecords = await rngdleHistory;
+    const rngdleDays = (rngdleRecords ?? []).map(roll => ({ day: rngdleRollDate(roll), playerId: roll.user_id }))
+        .filter(({ day }) => day <= rngdleDate);
+    const playerIds = players ? [players[0].id, players[1].id] as const : null;
+
+    const duelPeriod = requestedDuel ?? defaultGamePeriod(inPeriod, playerIds ? [
+        ...shownGames.filter(({ game }) => commonGames.includes(game)).flatMap(({ records, puzzleDate }) =>
+            sharedGameDays(records.map(record => ({ day: recordDate(record), playerId: record.user_id })), playerIds)
+                .map(day => ({ day, puzzleDate }))),
+        ...(commonGames.includes('rngdle')
+            ? sharedGameDays(rngdleDays.filter(({ day }) => day >= firstGameDate), playerIds).map(day => ({ day, puzzleDate: rngdleDate }))
+            : [])
+    ] : [], 'global');
+
+    const resultsPeriod = requestedResults ?? defaultGamePeriod(inPeriod, [
+        ...shownGames.flatMap(({ records, puzzleDate }) => records.filter(record => profiles.has(record.user_id))
+            .map(record => ({ day: recordDate(record), puzzleDate }))),
+        ...rngdleDays.filter(({ playerId }) => profiles.has(playerId)).map(({ day }) => ({ day, puzzleDate: rngdleDate }))
+    ], 'yearly');
+
     const results = shownGames.map(({ game, puzzleDate, available, records, visibleDates }) => ({
         game,
         date: resultsPeriod === 'daily' ? puzzleDate : undefined,
@@ -70,7 +80,6 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
         rows: rankingRows(records.filter(record => profiles.has(record.user_id) && inPeriod(recordDate(record), resultsPeriod, puzzleDate)),
             profiles, visibleDates, resultsPeriod !== 'daily').slice(0, previewLimit)
     }));
-    const rngdleRecords = await rngdleHistory;
     const rngdleResults = rngdleRecords === undefined ? [] : [{
         game: 'rngdle' as const,
         date: resultsPeriod === 'daily' ? rngdleDate : undefined,
@@ -95,11 +104,10 @@ export const load: PageServerLoad = async ({ locals, setHeaders, url }) => {
         ...gameIds.filter(game => !preferredGames.includes(game)),
         ...(!hasRngdle ? ['rngdle' as const] : [])
     ] : [];
-    const previews = { results: [...results, ...rngdleResults], date, submissions, availableGames, duelPeriod, resultsPeriod, rngdle };
-    if (!players) return { ...previews, duel: null };
+    const previews = { results: [...results, ...rngdleResults], date, submissions, availableGames, duelPeriod, resultsPeriod, requestedDuel, requestedResults, rngdle };
+    if (!players || !playerIds) return { ...previews, duel: null };
 
     const totalsByDay = new Map<string, [number, number]>();
-    const playerIds = [players[0].id, players[1].id] as const;
     function countWin(day: string, outcome: ReturnType<typeof compareGamePair>['outcome'], wins: number[]) {
         if (outcome !== 'first' && outcome !== 'second') return;
         const index = outcome === 'first' ? 0 : 1;
