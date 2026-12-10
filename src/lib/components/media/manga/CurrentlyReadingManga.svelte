@@ -1,6 +1,7 @@
 <script lang="ts">
     import CurrentMediaMiniCard from "$lib/components/media/generic/CurrentMediaMiniCard.svelte";
     import {miniCardItemFromBasicManga} from "$lib/types/mediaTracker/generic.ts";
+    import EmptyCurrentMediaCard from "$lib/components/media/generic/EmptyCurrentMediaCard.svelte";
     import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { currentlyReadingManga }: {
@@ -18,6 +19,6 @@
             {/each}
         </ul>
     {:else}
-        <p class="surface-card grid min-h-42 w-full place-items-center text-body text-gray">no manga in progress</p>
+        <EmptyCurrentMediaCard message="no manga in progress" />
     {/if}
 </div>

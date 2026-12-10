@@ -1,5 +1,6 @@
 <script lang="ts">
     import {formatExactDate, getShortTimeFromNow, getTimeFromNow} from "$lib/utils/shared/dates.ts";
+    import EmptyCurrentMediaCard from "$lib/components/media/generic/EmptyCurrentMediaCard.svelte";
     import MediaGroupHeading from "$lib/components/media/generic/MediaGroupHeading.svelte";
 
     let { currentlyReadingBooks}: {
@@ -11,8 +12,8 @@
 
 <div class="flex flex-col gap-2 w-full">
     <MediaGroupHeading title="currently reading" />
-    <div class="surface-card flex min-h-42 w-full">
-        {#if currentlyReadingBooks.length === 1}
+    {#if currentlyReadingBooks.length === 1}
+        <div class="surface-card flex min-h-42 w-full">
             <img src="{mostRecentBook?.coverImage}" alt="{mostRecentBook?.title}" class="h-42 w-28 shrink-0 object-cover">
             <div class="flex min-w-0 flex-1 flex-col">
                 <div class="flex flex-col p-3 text-secondary">
@@ -40,8 +41,8 @@
                     <div class="bg-yellow lg:h-2 h-1" style="width: {mostRecentBook.progress}%"></div>
                 </div>
             </div>
-        {:else}
-            <p class="text-gray m-auto text-body">no book in progress</p>
-        {/if}
-    </div>
+        </div>
+    {:else}
+        <EmptyCurrentMediaCard message="no book in progress" />
+    {/if}
 </div>
