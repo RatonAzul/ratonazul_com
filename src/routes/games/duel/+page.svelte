@@ -295,7 +295,7 @@
         ]}
         navigation={{ path: '/games/duel', game: data.game, query: duelQuery, availableGames: data.matchup?.commonGames ?? [] }} />
     {#if data.matchup}
-        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, wordleStats, isaacStats, rngdleStats, progression, epTotals, firstResult, epFirstResult, rangeStart, rangeEnd, calendar } = data.matchup}
+        {@const { date, today, firstDate, players, options, matchups, days, pageNumber, pageCount, points: totalPoints, totalsHidden, wordleStats, isaacStats, rngdleStats, graphHistoryAvailable, progression, epTotals, firstResult, epFirstResult, rangeStart, rangeEnd, calendar } = data.matchup}
         {@const [leftPoints, rightPoints] = totalPoints ?? [0, 0]}
         <section class="flex flex-col gap-4" aria-label="Game matchup">
             <nav class="tab-nav" aria-label="Scoreboard period">
@@ -375,11 +375,21 @@
                     {/if}
                 </section>
             {/if}
-            {#if progression}
+            {#if period !== 'daily'}
                 {#if data.game}
                     <SectionSeparator class="my-0!" />
                 {/if}
-                <PointsProgression points={progression} {players} {epTotals} {firstResult} {epFirstResult} start={rangeStart} end={rangeEnd} />
+                <section class="flex min-w-0 flex-col gap-2" aria-labelledby="points-progression">
+                    <h3 class="plain-h3" id="points-progression">graphs</h3>
+                    {#if progression}
+                        <PointsProgression points={progression} {players} {epTotals} {firstResult} {epFirstResult} start={rangeStart} end={rangeEnd} />
+                    {:else if !graphHistoryAvailable}
+                        <p class="subtitle" role="status">unable to load graphs.</p>
+                    {:else}
+                        <p class="subtitle">no results for this period.</p>
+                    {/if}
+                </section>
+                <SectionSeparator class="my-0!" />
             {/if}
             {#if period === 'daily'}
                 {#each matchups as matchup, index (matchup.game)}
@@ -398,9 +408,6 @@
                     </section>
                 {/each}
             {:else}
-                {#if data.game || progression}
-                    <SectionSeparator class="my-0!" />
-                {/if}
                 <section id="period-results" class="flex flex-col gap-4" aria-labelledby="period-results-title">
                     <h3 class="plain-h3" id="period-results-title">games</h3>
                     {#each days as day, index (day.date)}

@@ -66,8 +66,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
                 if (day < firstDate || day > puzzleDate) matchups.delete(day);
             }
             const recordedDates = [...matchups.keys()];
-            const periodHidden = !viewerId || recordedDates.some(day => inSelectedPeriod(day) && !visibleDates.has(day));
-            return { kind: 'rolls' as const, matchups, visibleDates, puzzleDate, recordedDates, periodHidden, wordleStats: null, isaacStats: null };
+            return { kind: 'rolls' as const, matchups, visibleDates, puzzleDate, recordedDates, wordleStats: null, isaacStats: null };
         }
         const histories = await Promise.all(players.map(player =>
             listGames<GameRecord>(games[game].endpoint, reader, { user_id: player.id })
@@ -88,7 +87,6 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         const matchups = new Map([...byDate].map(([day, records]) => [
             day, compareGamePair(game, records, [players[0].id, players[1].id])
         ] as const));
-        const periodHidden = !viewerId || [...byDate.keys()].some(day => inSelectedPeriod(day) && !visibleDates.has(day));
         const wordleStats = period !== 'daily' && selectedGame && game !== 'isaaconnect' ? players.map((_, index) => {
             const scores: number[] = [];
             for (const [day, matchup] of matchups) {
@@ -103,7 +101,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
                 return day >= firstDate && day <= puzzleDate && inSelectedPeriod(day);
             }).filter(record => 'points' in record)
         )) : null;
-        return { kind: 'puzzles' as const, matchups, visibleDates, puzzleDate, recordedDates: [...byDate.keys()], periodHidden, wordleStats, isaacStats };
+        return { kind: 'puzzles' as const, matchups, visibleDates, puzzleDate, recordedDates: [...byDate.keys()], wordleStats, isaacStats };
     }));
 
     const scores = new Map<string, [number, number]>();
@@ -185,7 +183,6 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         matchups: date >= firstDate && date <= today ? matchupsForDay(date) : []
     }));
     const complete = matchups.every(matchup => !matchup.released || matchup.available);
-    const periodHidden = results.some(result => result.status === 'fulfilled' && result.value.periodHidden);
     const totalsHidden = period === 'daily' && dayHidden(date);
     const calendar: Record<string, 'first' | 'second' | 'draw'> = {};
     const totals = {
@@ -203,7 +200,6 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         : []);
     const firstResult = recordedInRange.sort()[0];
 
-
     function positionForDate(day: string) {
         return (Date.parse(day) - Date.parse(rangeStart)) / millisecondsPerDay + 1;
     }
@@ -217,7 +213,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
 
             const winner = left > right ? 0 : 1;
             totals.global[winner]++;
-            if (period !== 'daily' && inSelectedPeriod(day)) {
+            if (period !== 'daily' && day >= rangeStart && day <= rangeEnd) {
                 events.push({ position: positionForDate(day), winner });
             }
             if (day.startsWith(month + '-')) totals.monthly[winner]++;
@@ -225,7 +221,10 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
         }
     }
 
-    const progression = firstResult && period !== 'daily' && complete && !periodHidden
+    // Period graphs use aggregate scores, like stats and the scoreboard.
+    // Individual boards and rolls still use the per-day visibility checks above.
+    const graphHistoryAvailable = results.every(result => result.status === 'fulfilled');
+    const progression = firstResult && period !== 'daily' && graphHistoryAvailable
         ? pointProgression(events, positionForDate(rangeEnd))
         : null;
     const rollHistory = results.find(result => result.status === 'fulfilled' && result.value.kind === 'rolls');
@@ -249,7 +248,7 @@ export const load: PageServerLoad = async ({ locals, url, setHeaders }) => {
     return { ...scope, matchup: {
         date, today, firstDate, submissionSlot, players, commonGames, options: roster.toSorted(byResultCount(await activity)), matchups, days, pageNumber, pageCount,
         points: complete && !totalsHidden ? totals[period] : null, totalsHidden,
-        wordleStats, isaacStats, rngdleStats, progression, epTotals, firstResult, epFirstResult, rangeStart, rangeEnd, calendar: complete ? calendar : null
+        wordleStats, isaacStats, rngdleStats, graphHistoryAvailable, progression, epTotals, firstResult, epFirstResult, rangeStart, rangeEnd, calendar: complete ? calendar : null
     } };
 };
 
