@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { mediaRatingColor, mediaRatingText } from "$lib/utils/mediaTracker/rating";
     import { FilmStripIcon, RepeatIcon } from 'phosphor-svelte';
     import {formatExactDate, getShortTimeFromNow, getTimeFromNow} from "$lib/utils/shared/dates";
     import Score from "$lib/components/media/generic/Score.svelte";
@@ -27,7 +28,7 @@
                     {recentItem.title}
                 </h4>
                 {#if repeatLabel}
-                    <span class="inline-flex shrink-0 text-green" title={repeatLabel}>
+                    <span class="inline-flex shrink-0 text-gray" title={repeatLabel}>
                         <RepeatIcon class="size-4" aria-hidden="true" />
                         <span class="sr-only">{repeatLabel}</span>
                     </span>
@@ -40,8 +41,8 @@
             {#if recentItem.score !== null}
                 <Score score={recentItem.score} maxScore={recentItem.maxScore} />
             {/if}
-            <p class="text-green text-meta flex justify-between w-full">
-                {recentItem.score}
+            <p class="{mediaRatingText[mediaRatingColor(recentItem.score, recentItem.maxScore)]} text-meta flex justify-between w-full">
+                {recentItem.score && recentItem.score > 0 ? recentItem.score : "–"}
                 {#if recentItem.finishDate}
                     <span class="ml-auto text-gray lg:hidden inline">
                         <span title={formatExactDate(recentItem.finishDate)}>{recentItem.dateVerb} {getShortTimeFromNow(recentItem.finishDate)} ago</span>

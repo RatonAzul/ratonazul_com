@@ -9,7 +9,7 @@
     } = $props();
 </script>
 
-<li class="surface-card relative outline outline-1 -outline-offset-1 outline-bg3">
+<li class="surface-card relative">
     <details class="group" {open}>
         <summary class="{grid} min-h-12 cursor-pointer list-none py-1 hover:bg-bg2 [&::-webkit-details-marker]:hidden" aria-label={label}>
             <span class="flex min-w-0 items-center gap-1 sm:gap-2">
@@ -23,7 +23,7 @@
                 <span class="min-w-0">
                     <span class="flex items-center gap-1">
                         <span class="min-w-0 truncate compact-media-title font-semibold" {title}>{title}</span>
-                        {#if repeat}<RepeatIcon class="size-3 shrink-0 text-green" aria-hidden="true" />{/if}
+                        {#if repeat}<RepeatIcon class="size-3 shrink-0 text-gray" aria-hidden="true" />{/if}
                         <CaretDownIcon class="size-3 shrink-0 text-gray motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
                     </span>
                     {#if subtitle}<span class="block truncate compact-media-subtitle text-gray" title={subtitle}>{subtitle}</span>{/if}
@@ -40,7 +40,7 @@
             <p class="subtitle border-t border-bg3 p-2">{empty}</p>
         {/if}
     </details>
-    <div class="absolute right-2 top-1 flex gap-1">
+    <div class="absolute right-2 top-0 flex h-12 items-center gap-1">
         {@render actions()}
     </div>
 </li>

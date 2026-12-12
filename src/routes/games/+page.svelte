@@ -55,9 +55,9 @@
     <div class="grid grid-cols-2 gap-2">
         {#each players as player, index (player.id)}
             {@const { color, backgroundColor } = calendarDayColors(accent(outcome, index))}
-            <span class="surface-card flex min-w-0 items-stretch gap-1.5
-                {index === 1 ? 'flex-row-reverse border-r-4 pr-1' : 'border-l-4 pl-1'}"
-                style:border-color={color} style:color style:background-color={backgroundColor}>
+            <span class="game-tint-border surface-card flex min-w-0 items-stretch gap-1.5
+                {index === 1 ? 'flex-row-reverse pr-1' : 'pl-1'}"
+                style:color style:--game-border-color={color} style:background-color={backgroundColor}>
                 <UserAvatar image={player.image} showImage={player.showImage} color={player.color}
                     class={compact ? 'my-1 size-6' : 'my-1 size-8 sm:size-10'} />
                 <span class="min-w-0 flex-1 self-center truncate font-semibold
@@ -106,7 +106,7 @@
 {/snippet}
 
 {#snippet savedResult(label: string, content: import('svelte').Snippet, score?: string | number)}
-    <details class="surface-card group border-l-4 border-blue">
+    <details class="surface-card group border-l-4 border-l-blue">
         <summary class="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-secondary text-blue hover:bg-bg2">
             <span>{label}</span>
             <span class="flex items-center gap-2 font-semibold tabular-nums">
@@ -167,7 +167,7 @@
                                 {@render savedResult('result saved', board, result.score)}
                             {:else}
                                 {@const failed = form?.game === submission.game && form.date === submission.date ? form.message : undefined}
-                                <details class="surface-card group border-l-4 border-green" open={Boolean(failed)}>
+                                <details class="surface-card group border-l-4 border-l-green" open={Boolean(failed)}>
                                     <summary class="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-secondary text-green hover:bg-bg2">
                                         + add result
                                         <CaretDownIcon class="size-3.5 group-open:rotate-180" aria-hidden="true" />
@@ -186,7 +186,7 @@
                                 {@render removePreferredGame('rngdle')}
                             </div>
                             {#if !data.rngdle.username}
-                                <div class="surface-card border-l-4 border-blue p-3">
+                                <div class="surface-card game-tint-border [--game-border-color:var(--blue)] p-3">
                                     <RngdleUsernameForm action={`?/saveRngdle&${lobbyQuery()}`} username={null} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
                                 </div>
                             {:else if !data.rngdle.available}
@@ -204,7 +204,7 @@
                                         return async ({ update }) => { try { await update(); } finally { syncingRoll = false; } };
                                     }}>
                                     <button type="submit" disabled={syncingRoll}
-                                        class="surface-card-hover flex w-full cursor-pointer items-center justify-between gap-2 border-l-4 border-green px-3 py-2 text-secondary text-green disabled:opacity-50">
+                                        class="surface-card-hover flex w-full cursor-pointer border-l-4 border-l-green items-center justify-between gap-2 px-3 py-2 text-secondary text-green disabled:opacity-50">
                                         {syncingRoll ? 'syncing…' : 'sync result'}
                                         <ArrowsClockwiseIcon class="size-4" aria-hidden="true" />
                                     </button>

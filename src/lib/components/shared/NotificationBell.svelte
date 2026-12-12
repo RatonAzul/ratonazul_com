@@ -17,7 +17,7 @@
     let readTab = $state(false);
     let unread = $derived(inbox.data?.items.some((item) => !item.read) ?? false);
     let triggerLabel = $derived(unread ? 'notifications, unread alerts' : 'notifications');
-    const triggerClass = 'button button-quiet relative px-2';
+    const triggerClass = 'button notification-bell-trigger relative px-2';
     let observedUser: string | undefined;
     let highestId: number | undefined;
 

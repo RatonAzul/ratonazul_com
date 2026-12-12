@@ -1,5 +1,6 @@
 <script lang="ts">
 	import './layout.css';
+	import { page } from '$app/state';
 	import { IconContext } from 'phosphor-svelte';
 	import "../app.css";
 	import Header from "$lib/components/shared/Header.svelte";
@@ -25,11 +26,11 @@
 </svelte:head>
 <QueryClientProvider client={data.queryClient}>
 	<IconContext values={{ weight: 'bold' }}>
-		<div class="theme-{theme.current} w-full min-h-dvh bg-bg0 text-fg0 {showCrt.current ? 'crt' : ''}">
+		<div data-section={page.url.pathname.split('/')[1]} class="theme-{theme.current} w-full min-h-dvh bg-bg0 text-fg0 {showCrt.current ? 'crt' : ''}">
 			<div class="min-h-dvh xl:max-w-[80%] mx-auto p-4 flex flex-col items-center relative">
 				<Header/>
 				{@render children()}
-				<Footer/>
+				<Footer showSeparator={page.url.pathname !== '/'} />
 			</div>
 		</div>
 	</IconContext>

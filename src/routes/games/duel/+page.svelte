@@ -125,28 +125,28 @@
                 {@const rolls = matchup.rolls?.[index] ?? []}
                 {@const points = matchup.rollPoints?.[index]}
                 <div class="min-w-0">
-                    <button type="button" class="surface-card flex min-h-8 w-full cursor-pointer items-stretch justify-between gap-1 font-semibold hover:brightness-125 {textSize} {index === 1 ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
-                        style:border-color={color} style:color style:background-color={backgroundColor}
+                    <button type="button" class="game-tint-border surface-card flex min-h-8 w-full cursor-pointer items-stretch justify-between gap-1 font-semibold hover:brightness-125 {textSize} {index === 1 ? 'flex-row-reverse' : ''}"
+                        style:color style:--game-border-color={color} style:background-color={backgroundColor}
                         aria-label={`${expanded ? 'Hide' : 'Show'} RNGdle rolls for both players`}
                         aria-expanded={expanded} aria-controls={`rolls-${id}-0 rolls-${id}-1`}
                         onclick={() => expandedBoards[id] = !expanded}>
                         <span class="flex shrink-0 items-center px-1 sm:px-2">
                             <CaretDownIcon size={compact ? 12 : 16} class="motion-safe:transition-transform {expanded ? 'rotate-180' : ''}" aria-hidden="true" />
                         </span>
-                        <span class="self-center">{matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : rolls.length ? 'pending' : 'no result yet'}</span>
+                        <span class="self-center text-center">{matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : rolls.length ? 'pending' : 'no result yet'}</span>
                         <span class="flex shrink-0 items-center justify-center px-1 font-bold tabular-nums sm:min-w-24 sm:px-2" style:background-color={backgroundColor}>
                             {matchup.hidden && matchup.played[index] ? '? EP' : points !== undefined && rolls.length ? formatPoints(points) + ' EP' : '-'}
                         </span>
                     </button>
-                    <div id={`rolls-${id}-${index}`} hidden={!expanded}>
+                    <div id={`rolls-${id}-${index}`} class="mt-2" hidden={!expanded}>
                         {#if rolls.length}
-                            <div class="mt-2 grid min-w-0 gap-2">
+                            <div class="grid min-w-0 gap-2">
                                 {#each rolls as roll (roll.id)}
                                     <RngdleRollCard {roll} side={index === 1 ? 'right' : 'left'} />
                                 {/each}
                             </div>
                         {:else}
-                            <div class="surface-card mt-2 p-2">
+                            <div class="surface-card mt-2 grid place-items-center p-2 text-center">
                                 {#if index === data.matchup?.submissionSlot && day === data.matchup?.today}
                                     <a href="/games" class="text-secondary text-blue hover:underline">sync your roll in games</a>
                                 {:else}
@@ -172,8 +172,8 @@
                 {@const { color, backgroundColor } = calendarDayColors(status ? resultAccents[status] : 'gray')}
                 {@const ownMissing = canSubmit && index === data.matchup?.submissionSlot && !result}
                 <article aria-label={player.username || player.name}
-                    class="surface-card flex min-w-0 items-stretch justify-between {compact ? 'min-h-6' : 'min-h-8'} {index === 1 ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
-                    style:border-color={color} style:color style:background-color={backgroundColor}>
+                    class="game-tint-border surface-card flex min-w-0 items-stretch justify-between {compact ? 'min-h-6' : 'min-h-8'} {index === 1 ? 'flex-row-reverse' : ''}"
+                    style:color style:--game-border-color={ownMissing ? "var(--green)" : color} style:background-color={backgroundColor}>
                     <button type="button" class="flex w-6 shrink-0 cursor-pointer items-center sm:w-8 justify-center hover:bg-bg2/50 focus-visible:bg-bg2/50"
                         aria-label={`${expanded ? 'Hide' : 'Show'} ${preferredGameOptions[matchup.game].name} boards`}
                         aria-expanded={expanded} aria-controls={'boards-' + id}
@@ -185,9 +185,11 @@
                             aria-expanded={expanded} aria-controls={'boards-' + id} onclick={() => expandedBoards[id] = !expanded}>
                             + add result
                         </button>
+                    {:else if !status && !result && !(matchup.hidden && matchup.played[index])}
+                        <p class="min-w-0 flex-1 self-center text-center font-semibold {textSize}">no result yet</p>
                     {:else}
                         <p class="min-w-0 flex-1 self-center font-semibold {textSize} {index === 1 ? 'pl-2 text-left sm:pl-5' : 'pr-2 text-right sm:pr-5'} {tiedPoints ? 'sr-only sm:not-sr-only' : ''}">
-                            {matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : result ? 'pending' : 'no result yet'}
+                            {matchup.hidden && matchup.played[index] ? 'hidden' : status ? resultLabels[status] : 'pending'}
                         </p>
                     {/if}
                     <div class="flex shrink-0 gap-px font-bold tabular-nums sm:gap-0.5 {textSize} {index === 1 ? 'flex-row-reverse' : ''}">
@@ -222,8 +224,7 @@
                     {#each players as player, index (player.id)}
                         {@const result = matchup.results[index]}
                         <div role="group" aria-label={player.username || player.name}
-                            class="surface-card flex min-w-0 flex-col items-center p-3 {index === 1 ? 'border-r-4 sm:items-start' : 'border-l-4 sm:items-end'}"
-                            style:border-color={'var(--' + player.color + ')'}>
+                            class="surface-card flex min-w-0 flex-col items-center p-2 {index === 1 ? 'sm:items-start' : 'sm:items-end'}">
                             {#if result?.rows}
                                 <GameBoard rows={result.rows} words={result.words} isaac={matchup.game === 'isaaconnect'} compact />
                             {:else if canSubmit && index === data.matchup?.submissionSlot}
@@ -231,7 +232,7 @@
                             {:else if matchup.hidden && matchup.played[index]}
                                 <HiddenGameBoard isaac={matchup.game === 'isaaconnect'} />
                             {:else}
-                                <p class="subtitle">no result yet.</p>
+                                <p class="subtitle m-auto text-center">no result yet.</p>
                             {/if}
                         </div>
                     {/each}
@@ -260,9 +261,9 @@
             {@const points = score?.[index] ?? 0}
             {@const opponent = score?.[1 - index] ?? 0}
             {@const { color, backgroundColor } = score ? scoreColor(points, opponent) : calendarDayColors('gray')}
-            <span class="surface-card flex min-h-8 min-w-0 items-stretch gap-1
-                {index === 1 ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
-                style:border-color={color} style:color style:background-color={backgroundColor}>
+            <span class="game-tint-border surface-card flex min-h-8 min-w-0 items-stretch gap-1
+                {index === 1 ? 'flex-row-reverse' : ''}"
+                style:color style:--game-border-color={color} style:background-color={backgroundColor}>
                 <span class="flex w-6 shrink-0 items-center justify-center sm:w-8" aria-hidden="true">
                     <CaretDownIcon size={16} class="motion-safe:transition-transform {expanded ? 'rotate-180' : ''}" />
                 </span>
@@ -277,7 +278,7 @@
     </button>
     <div id={'day-games-' + day.date} class="empty:hidden">
         {#if expanded}
-            <div class="mx-2 flex min-w-0 flex-col gap-2 sm:mx-4"
+            <div class="flex min-w-0 flex-col gap-2"
                 transition:slide={{ duration: 160 }}>
                 {@render individualGames(day, players, true)}
             </div>
@@ -418,7 +419,7 @@
                             </h4>
                             {#if day.matchups.length === 0}
                                 {#if day.date > today}
-                                    <p class="surface-card subtitle border-l-4 border-aqua px-3 py-2">upcoming</p>
+                                    <p class="surface-card subtitle px-3 py-2">upcoming</p>
                                 {:else}
                                     <p class="subtitle">no results</p>
                                 {/if}

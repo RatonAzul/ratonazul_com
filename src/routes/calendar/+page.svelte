@@ -45,7 +45,7 @@
 
 <Body>
     <CustomH1 icon={CalendarIcon}>calendar</CustomH1>
-    <MonthPicker date={data.date} firstDate={data.firstDate} {dayStatus} today={data.today} plainRange rangeIcon={CalendarIcon} />
+    <MonthPicker date={data.date} firstDate={data.firstDate} {dayStatus} today={data.today} plainRange maxFourMonths rangeIcon={CalendarIcon} />
     <SectionSeparator />
     <section aria-labelledby="calendar-day-title">
         <h2 id="calendar-day-title" class="mb-4" aria-live="polite">

@@ -46,7 +46,7 @@
 
 <Body>
     <H1WithBreadCrumb icon={UserIcon} items={[{ label: 'profile' }]}>profile</H1WithBreadCrumb>
-    <div class="flex max-w-2xl flex-col gap-4">
+    <div class="flex flex-col gap-4">
         <div class="surface-card flex items-center gap-4 border-l-4 p-4" style:border-left-color={'var(--' + color + ')'}>
             <UserAvatar image={image.trim()} {showImage} {color} class="size-20 text-section-title" />
             <div class="min-w-0 break-words">
@@ -55,88 +55,90 @@
             </div>
         </div>
 
-        <div class="surface-card px-4 py-2">
-            <nav class="tab-nav" aria-label="profile tabs">
+        <div class="surface-card px-4">
+            <nav class="tab-nav border-b-0" aria-label="profile tabs">
                 <a href="?tab=settings" aria-current={tab === 'settings' ? 'page' : undefined} class="tab-link">settings</a>
                 <a href="?tab=notifications" aria-current={tab === 'notifications' ? 'page' : undefined} class="tab-link">notifications</a>
             </nav>
         </div>
 
         {#if tab === 'settings'}
-            <section class="surface-card flex flex-col gap-4 p-4">
-                <CustomH2>your details</CustomH2>
-                {#if form?.message}<p class="form-feedback {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>{/if}
-                <form method="POST" action="?/save" class="flex flex-col gap-4">
-                    <label class="form-label">email<input class="form-field" value={data.profile.email} disabled /></label>
-                    <div class="grid gap-4 sm:grid-cols-2">
-                        <label class="form-label">display name<input class="form-field" name="name" autocomplete="name" bind:value={name} maxlength="100" required /></label>
-                        <label class="form-label">username<input class="form-field" name="username" autocomplete="username" bind:value={username} maxlength="15" required /></label>
-                    </div>
-                    <label class="form-label">image URL<input class="form-field" name="image" bind:value={image} type="url" /></label>
-                    <SettingsCheckbox label="show profile picture" name="showImage"
-                        bind:checked={showImage} />
-                    <ProfileColorSwatches name="color" bind:color />
-                    <button type="submit" class="button button-primary self-start">save</button>
-                </form>
-            </section>
-
-            <section class="surface-card flex flex-col gap-4 p-4">
-                <CustomH2>visuals</CustomH2>
-                <VisualSettings compact={false} />
-            </section>
-
-            <section class="surface-card flex flex-col gap-4 p-4">
-                <CustomH2>games</CustomH2>
-                <div class="flex flex-col gap-2">
-                    <h3 class="plain-h3">preferred games</h3>
-                    <div class="flex flex-wrap gap-2">
-                        {#each gameOptions as game (game)}
-                            {@const selected = data.gameChoices.includes(game)}
-                            {@const Icon = preferredGameIcons[game]}
-                            <form method="POST" action="?/gamePreference" use:enhance>
-                                <input type="hidden" name="game" value={game} />
-                                <button type="submit" name="mode" value={selected ? 'remove' : 'add'} aria-pressed={selected}
-                                    class="button min-h-8 px-2 py-1 {selected ? 'button-primary' : 'button-secondary'}">
-                                    <Icon class="size-4 shrink-0" aria-hidden="true" />
-                                    {preferredGameOptions[game].name}
-                                    {#if selected}<MinusIcon class="size-3.5" aria-hidden="true" />
-                                    {:else}<PlusIcon class="size-3.5" aria-hidden="true" />{/if}
-                                </button>
-                            </form>
-                        {/each}
-                    </div>
-                    {#if form?.preferenceMessage}<p class="subtitle" role="status">{form.preferenceMessage}</p>{/if}
-                </div>
-                {#if data.gameChoices.includes('rngdle')}
-                    <RngdleUsernameForm username={data.profile.rngdleUsername} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
-                {/if}
-                {#if form?.opponentMessage}
-                    <p class="form-feedback {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.opponentMessage}</p>
-                {/if}
-                <form method="POST" action="?/saveOpponent" class="flex flex-col items-start gap-3">
-                    <div class="w-full">
-                        <UserSelect label="default duel opponent" name="opponent" value={data.opponentId}
-                            users={data.opponents} extraOptions={[{ value: 'automatic', label: 'automatic' }]} />
-                    </div>
-                    <button type="submit" class="button button-primary">save</button>
-                </form>
-            </section>
-
-            <section id="notifications" class="surface-card flex scroll-mt-20 flex-col gap-4 p-4">
-                <CustomH2>notifications</CustomH2>
-                <NotificationSettings userId={data.userId} publicKey={data.pushPublicKey} />
-            </section>
-
-            <section class="surface-card flex flex-col gap-4 p-4">
-                <CustomH2>account</CustomH2>
-                <div class="flex flex-wrap gap-2">
-                    <button type="button" class="button button-secondary" onclick={logout}>log out</button>
-                    <form method="POST" action="?/delete" onsubmit={(event) => { if (!confirm('Delete your account permanently?')) event.preventDefault(); }}>
-                        <button type="submit" class="button button-danger">delete account</button>
+            <div class="grid items-start gap-4 lg:grid-cols-2" data-profile-settings>
+                <section class="surface-card flex flex-col gap-4 p-4">
+                    <CustomH2>your details</CustomH2>
+                    {#if form?.message}<p class="form-feedback {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.message}</p>{/if}
+                    <form method="POST" action="?/save" class="flex flex-col gap-4">
+                        <label class="form-label">email<input class="form-field" value={data.profile.email} disabled /></label>
+                        <div class="grid gap-4 sm:grid-cols-2">
+                            <label class="form-label">display name<input class="form-field" name="name" autocomplete="name" bind:value={name} maxlength="100" required /></label>
+                            <label class="form-label">username<input class="form-field" name="username" autocomplete="username" bind:value={username} maxlength="15" required /></label>
+                        </div>
+                        <label class="form-label">image URL<input class="form-field" name="image" bind:value={image} type="url" /></label>
+                        <SettingsCheckbox label="show profile picture" name="showImage"
+                            bind:checked={showImage} />
+                        <ProfileColorSwatches name="color" bind:color />
+                        <button type="submit" class="button button-primary self-start">save</button>
                     </form>
-                </div>
-                {#if logoutFailed}<p class="form-feedback text-red" role="alert">unable to log out. please try again.</p>{/if}
-            </section>
+                </section>
+
+                <section class="surface-card flex flex-col gap-4 p-4">
+                    <CustomH2>visuals</CustomH2>
+                    <VisualSettings compact={false} />
+                </section>
+
+                <section class="surface-card flex flex-col gap-4 p-4">
+                    <CustomH2>games</CustomH2>
+                    <div class="flex flex-col gap-2">
+                        <h3 class="plain-h3">preferred games</h3>
+                        <div class="flex flex-wrap gap-2">
+                            {#each gameOptions as game (game)}
+                                {@const selected = data.gameChoices.includes(game)}
+                                {@const Icon = preferredGameIcons[game]}
+                                <form method="POST" action="?/gamePreference" use:enhance>
+                                    <input type="hidden" name="game" value={game} />
+                                    <button type="submit" name="mode" value={selected ? 'remove' : 'add'} aria-pressed={selected}
+                                        class="button min-h-8 px-2 py-1 {selected ? 'button-primary' : 'button-secondary'}">
+                                        <Icon class="size-4 shrink-0" aria-hidden="true" />
+                                        {preferredGameOptions[game].name}
+                                        {#if selected}<MinusIcon class="size-3.5" aria-hidden="true" />
+                                        {:else}<PlusIcon class="size-3.5" aria-hidden="true" />{/if}
+                                    </button>
+                                </form>
+                            {/each}
+                        </div>
+                        {#if form?.preferenceMessage}<p class="subtitle" role="status">{form.preferenceMessage}</p>{/if}
+                    </div>
+                    {#if data.gameChoices.includes('rngdle')}
+                        <RngdleUsernameForm username={data.profile.rngdleUsername} message={form?.rngdleMessage} saved={form?.rngdleSaved} />
+                    {/if}
+                    {#if form?.opponentMessage}
+                        <p class="form-feedback {form.success ? 'text-green' : 'text-red'}" role={form.success ? 'status' : 'alert'}>{form.opponentMessage}</p>
+                    {/if}
+                    <form method="POST" action="?/saveOpponent" class="flex flex-col items-start gap-3">
+                        <div class="w-full">
+                            <UserSelect label="default duel opponent" name="opponent" value={data.opponentId}
+                                users={data.opponents} extraOptions={[{ value: 'automatic', label: 'automatic' }]} />
+                        </div>
+                        <button type="submit" class="button button-primary">save</button>
+                    </form>
+                </section>
+
+                <section id="notifications" class="surface-card flex scroll-mt-20 flex-col gap-4 p-4">
+                    <CustomH2>notifications</CustomH2>
+                    <NotificationSettings userId={data.userId} publicKey={data.pushPublicKey} />
+                </section>
+
+                <section class="surface-card flex flex-col gap-4 p-4">
+                    <CustomH2>account</CustomH2>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button" class="button button-secondary" onclick={logout}>log out</button>
+                        <form method="POST" action="?/delete" onsubmit={(event) => { if (!confirm('Delete your account permanently?')) event.preventDefault(); }}>
+                            <button type="submit" class="button button-danger">delete account</button>
+                        </form>
+                    </div>
+                    {#if logoutFailed}<p class="form-feedback text-red" role="alert">unable to log out. please try again.</p>{/if}
+                </section>
+            </div>
         {:else}
             <section class="surface-card flex flex-col gap-4 p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2">

@@ -52,7 +52,7 @@
 
 </script>
 
-<Body>
+<Body legacySurfaces>
     <CustomH1 icon={TireIcon}>pick the grid</CustomH1>
     <MeetingsCarousel bind:selectedMeetingIndex={selectedMeetingIndex} {meetings}/>
     <CustomH2 class="mb-3" subtitle={picksSubtitle}>your picks</CustomH2>

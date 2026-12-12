@@ -9,7 +9,7 @@
     let {
         date, firstDate, lastDate, lastMonth, lastYear = 9999, id = 'calendar-months',
         label = 'Calendar date picker', children, dayHref = (day) => `?date=${day}`,
-        yearHref, dayStatus, today, plainRange = false, rangeIcon, selection = 'day', compact = false, yearInRange = false, continuous = false
+        yearHref, dayStatus, today, plainRange = false, rangeIcon, selection = 'day', compact = false, yearInRange = false, continuous = false, maxFourMonths = false
     }: {
         date: string;
         firstDate: string;
@@ -28,6 +28,7 @@
         compact?: boolean;
         yearInRange?: boolean;
         continuous?: boolean;
+        maxFourMonths?: boolean;
         dayStatus?: (day: string) => { className: string; label: string; backgroundColor?: string; color?: string; hasComments?: boolean } | undefined;
     } = $props();
     const weekdayFormat = new Intl.DateTimeFormat('en-GB', { weekday: 'long', timeZone: 'UTC' });
@@ -153,7 +154,7 @@
         </div>
     </div>
 
-    <div {id} class="months" class:compact={compact} bind:this={viewport} onscroll={trackScroll}>
+    <div {id} class="months" class:compact={compact} class:max-four-months={maxFourMonths} bind:this={viewport} onscroll={trackScroll}>
         {#each months as month (month.dates[0])}
             {@const monthStart = month.dates[0]}
             {@const monthTarget = monthStart < firstDate ? firstDate : monthStart}
@@ -168,11 +169,11 @@
                 aria-current={monthSelected ? 'true' : undefined}
                 aria-label={`${monthHref ? 'Select ' : ''}${month.name} ${monthStart.slice(0, 4)}`}>
                 {#if selection === 'month'}
-                    <p class="section-label mb-2 {monthSelected ? 'bg-fg0 text-bg0'
+                    <p class="section-label mb-2 border border-bg3 {monthSelected ? 'border-fg0 bg-fg0 text-bg0'
                         : monthHref ? 'bg-bg1 text-fg0 group-hover:bg-bg2' : 'bg-bg1 text-gray'}">{month.name}</p>
                 {:else}
-                    <p class="section-label mb-2 {compact ? '' : 'max-sm:hidden'} {monthStart.slice(0, 7) === today.slice(0, 7)
-                        ? 'bg-purple text-bg0' : 'bg-bg1 text-fg0'}">{month.name}</p>
+                    <p class="section-label mb-2 border border-bg3 {compact ? '' : 'max-sm:hidden'} {monthStart.slice(0, 7) === today.slice(0, 7)
+                        ? 'border-purple bg-purple text-bg0' : 'bg-bg1 text-fg0'}">{month.name}</p>
                 {/if}
                 <div class="surface-card relative grid grid-cols-7 {compact ? 'gap-0.5 p-1.5' : 'gap-1 p-2'} {monthSelected ? 'ring-2 ring-inset ring-fg0' : ''}">
                     {#if weekIndex >= 0}
@@ -260,7 +261,7 @@
         }
     }
     @media (min-width: 1920px) {
-        .months {
+        .months:not(.max-four-months) {
             --visible-months: 6;
             grid-auto-columns: calc((100% - 5rem) / 6);
         }

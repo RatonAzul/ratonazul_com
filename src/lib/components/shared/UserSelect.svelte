@@ -1,7 +1,6 @@
 <script lang="ts">
     import FormSelect, { type SelectOption } from './FormSelect.svelte';
     import UserSelectLabel, { type SelectableUser } from './UserSelectLabel.svelte';
-    import { defaultProfileColor, isProfileColor } from '$lib/utils/profile-colors';
 
     let { users, label, name, value = $bindable(''), placeholder, required = false, extraOptions = [] }: {
         users: SelectableUser[];
@@ -17,8 +16,7 @@
         ...extraOptions,
         ...users.map(user => ({
             value: user.id,
-            label: user.username || user.name,
-            accent: isProfileColor(user.color) ? user.color : defaultProfileColor
+            label: user.username || user.name
         }))
     ]);
 </script>

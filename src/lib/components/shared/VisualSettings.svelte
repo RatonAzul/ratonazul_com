@@ -13,7 +13,7 @@
         {#if !compact}<h3 class="plain-h3">color palette</h3>{/if}
         <div class="flex w-fit max-w-full flex-col items-stretch gap-1 text-secondary" role="group" aria-label="color palette">
             {#each themes as option (option)}
-                <button type="button" class="theme-{option} grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_9ch_1rem] items-center gap-2 bg-bg2 px-2 py-1 text-left text-fg0 hover:bg-bg3
+                <button type="button" class="theme-{option} grid min-w-0 cursor-pointer grid-cols-[minmax(0,1fr)_9ch_1rem] items-center gap-2 border border-bg3 bg-bg2 px-2 py-1 text-left text-fg0 hover:bg-bg3
                     {compact ? 'min-h-7' : 'min-h-10'}"
                     aria-pressed={theme.current === option} onclick={() => theme.current = option}>
                     <span class="min-w-0" aria-hidden="true">

@@ -24,7 +24,7 @@
 
 {#if items.some((item) => !item.read)}
     <div>
-        <button type="button" class="button button-quiet min-h-8 px-2 py-1 text-meta"
+        <button type="button" class="button button-quiet min-h-8 border border-bg3 px-2 py-1 text-meta"
             disabled={busy} onclick={markAll}>mark all as read</button>
         {#if failed}<p class="form-feedback text-red" role="alert">unable to mark notifications as read.</p>{/if}
     </div>

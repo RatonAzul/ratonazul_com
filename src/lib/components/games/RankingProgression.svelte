@@ -120,7 +120,7 @@
     }));
 </script>
 
-<div class="surface-card flex min-w-0 flex-col gap-3 border-l-4 border-bg2 p-3 sm:p-4">
+<div class="surface-card flex min-w-0 flex-col gap-3 p-3 sm:p-4">
     <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div class="flex flex-wrap gap-x-3 gap-y-1 text-meta" role="group" aria-label={label + ' players'}>
             {#each series as player (player.id)}
