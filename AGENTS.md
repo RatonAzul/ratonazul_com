@@ -177,10 +177,13 @@ local Motorsport demo player IDs without adding auth accounts.
 - Use existing semantic theme classes (`bg-bg1`, `text-fg0`, `text-purple`, etc.)
   and responsive Tailwind utilities. Dynamic color classes need to be visible
   to Tailwind; the root layout currently includes explicit color class lists.
-- Follow [STYLE_GUIDE.md](STYLE_GUIDE.md) when building or editing frontend UI.
-  Reuse the documented typography and component styles. When requested styles
-  change, update their shared definitions, migrate every relevant use across
-  the site, and update the guide in the same change.
+- Before changing frontend UI, read the canonical [Estilo visual del frontend spec in Obsidian](obsidian://open?vault=Pandora&file=Proyectos%2FWeb%20Personal%2Fratonazul_com%2FSpecs%2FEstilo%20visual%20del%20frontend).
+  In the Pandora vault, its path is `Proyectos/Web Personal/ratonazul_com/Specs/Estilo visual del frontend.md`.
+  [STYLE_GUIDE.md](STYLE_GUIDE.md) is a secondary implementation reference, not
+  the source of truth. If the vault is unavailable, state that limitation;
+  do not infer missing design requirements from the reference alone.
+  Update the Obsidian spec when a shared style changes, and migrate its uses
+  across public pages, admin pages, and dialogs.
 - Media sections use `MediaGroupHeading` with `gap-2` between a title and its
   content and `gap-8` between the current/recent sections. Relative media dates
   come from `src/lib/utils/shared/dates.ts`; `formatExactDate` is used for the
