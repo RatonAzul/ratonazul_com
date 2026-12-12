@@ -1,7 +1,11 @@
 <script lang="ts">
     import { enhance } from '$app/forms';
     import { invalidate } from '$app/navigation';
-    import { ArrowsClockwiseIcon, CaretDownIcon, PencilIcon, TrashIcon } from 'phosphor-svelte';
+    import { ArrowsClockwiseIcon, PencilIcon, TrashIcon } from 'phosphor-svelte';
+    import MediaListCard from '$lib/components/admin/MediaListCard.svelte';
+    import MediaHistoryCard from '$lib/components/admin/MediaHistoryCard.svelte';
+    import CustomH2 from '$lib/components/shared/CustomH2.svelte';
+    import SectionSeparator from '$lib/components/shared/SectionSeparator.svelte';
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
     import { formatCalendarDate } from '$lib/utils/shared/calendar';
@@ -13,6 +17,22 @@
     let SectionIcon = $derived(section.icon);
     let requestingSync = $state(false);
     let importingLegacy = $state(false);
+    let selectedCsv = $state<FileList>();
+    let canImport = $derived(Boolean(selectedCsv?.length) && !importingLegacy);
+    const animangaGrid = 'grid grid-cols-[minmax(0,1fr)_2.5rem_4.25rem_4rem_5.25rem] items-center gap-1 px-2 sm:grid-cols-[minmax(0,1fr)_4.25rem_5.25rem_8rem_5.5rem] sm:gap-2';
+
+    const bookGrid = 'grid grid-cols-[minmax(0,1fr)_4.25rem_4rem_5.25rem] items-center gap-1 px-2 sm:grid-cols-[minmax(0,1fr)_5.25rem_8rem_5.5rem] sm:gap-2';
+
+    function confirmDelete(message: string) {
+        return ({ cancel, formData }: { cancel: () => void; formData: FormData }) => {
+            if (!confirm(message)) return cancel();
+            formData.set('confirmed', 'yes');
+        };
+    }
+
+    function isRepeat(status: string) {
+        return ['rewatched', 'rewatching', 'reread', 'rereading'].includes(status);
+    }
     let syncing = $derived(requestingSync || data.sync?.state === 'running');
 
     $effect(() => {
@@ -20,6 +40,24 @@
         const timer = setTimeout(() => void invalidate('admin:media-library'), 3000);
         return () => clearTimeout(timer);
     });
+
+    function activityText(activity: { status: string; start: number | null; end: number | null }, title: string) {
+        const status = activity.status;
+        const range = activity.start === null ? '' : activity.end !== null && activity.start !== activity.end
+            ? `${activity.start}–${activity.end}` : String(activity.start);
+        if (range && /^(watched|rewatched|read|reread) (episode|chapter)s?$/.test(status)) {
+            const [verb, unit] = status.split(' ');
+            return `${verb[0].toUpperCase()}${verb.slice(1)} ${unit.replace(/s$/, '')}${range.includes('–') ? 's' : ''} ${range}`;
+        }
+        return `${status.charAt(0).toUpperCase()}${status.slice(1)} ${title}`;
+    }
+
+    function scoreColor(score: number | null) {
+        if (score === null) return 'text-gray';
+        if (score >= 8) return 'text-green';
+        if (score > 5) return 'text-yellow';
+        return 'text-red';
+    }
 
     function progressColor(status: string) {
         switch (status) {
@@ -40,12 +78,26 @@
     }
 </script>
 
+{#snippet mediaRowFields(date: string, progress: number, total: number, status: string)}
+    {#if date}
+        <time datetime={date} class="text-center text-meta tabular-nums text-gray">{formatCalendarDate(date)}</time>
+    {:else}
+        <span class="text-center text-meta text-gray">–</span>
+    {/if}
+    <span class="text-right text-meta tabular-nums {progressColor(status ?? '')}" title={status || undefined}>
+        {#if progress != null && progress >= 0}{progress}{total > 0 ? `/${total}` : ''} {section.unit}{:else}–{/if}
+        {#if status}<span class="sr-only">, {status}</span>{/if}
+    </span>
+{/snippet}
+
 <Body>
     <H1WithBreadCrumb icon={section.icon} items={[
         { label: 'admin', href: '/admin' },
         { label: 'media', href: '/admin/media' },
         { label: data.kind }
     ]}>{data.kind}</H1WithBreadCrumb>
+
+    {#if data.kind !== 'books'}<CustomH2 class="mb-3">import</CustomH2>{/if}
 
     <form method="POST" action={`?/sync${data.list ? `&page=${data.list.page}` : ''}`}
         class="mb-4 flex flex-wrap items-center gap-3"
@@ -72,10 +124,10 @@
     </form>
 
     {#if data.kind !== 'books'}
-        <section class="surface-card mb-4 p-3" aria-labelledby="legacy-import-heading">
-            <h2 id="legacy-import-heading" class="form-label">import legacy sessions</h2>
+        <section class="surface-card flex flex-col gap-4 p-4" aria-labelledby="legacy-import-heading">
+            <h4 id="legacy-import-heading" class="text-aqua">import legacy sessions</h4>
             <form method="POST" action={`?/importLegacy${data.list ? `&page=${data.list.page}` : ''}`}
-                enctype="multipart/form-data" class="mt-2 flex flex-wrap items-end gap-3"
+                enctype="multipart/form-data" class="flex flex-col gap-3"
                 use:enhance={() => {
                     importingLegacy = true;
                     return async ({ update }) => {
@@ -83,11 +135,9 @@
                         finally { importingLegacy = false; }
                     };
                 }}>
-                <label class="form-label flex min-w-0 flex-col gap-1">
-                    legacy {data.kind} CSV
-                    <input type="file" name="csv" accept=".csv,text/csv" class="form-field max-w-full" required />
-                </label>
-                <button type="submit" class="button button-secondary" disabled={importingLegacy}>
+                <input type="file" name="csv" aria-label="legacy CSV file" accept=".csv,text/csv" bind:files={selectedCsv}
+                    class="max-w-full text-secondary file:mr-2 file:border-0 file:bg-bg3 file:px-3 file:py-2 file:text-fg0" required />
+                <button type="submit" class="button self-start {canImport ? 'button-accent' : 'button-secondary'}" disabled={!canImport}>
                     {importingLegacy ? 'importing…' : 'import CSV'}
                 </button>
             </form>
@@ -101,6 +151,11 @@
         </section>
     {/if}
 
+    {#if data.kind !== 'books'}
+        <SectionSeparator />
+        <CustomH2 class="mb-3">{data.kind} list</CustomH2>
+    {/if}
+    {#if data.sessionDeleted}<p class="form-feedback mb-3 text-green" role="status">session removed</p>{/if}
     {#if form?.message}<p class="form-feedback mb-3 text-red" role="alert">{form.message}</p>{/if}
     {#if form?.deleted}<p class="form-feedback mb-3 text-green" role="status">entry removed</p>{/if}
     {#if !data.list}
@@ -108,85 +163,86 @@
     {:else if !data.list.items.length}
         <p class="subtitle">no entries yet</p>
     {:else}
-        <div class="mb-2 grid grid-cols-[minmax(0,1fr)_4.5rem_5.5rem_4.5rem] gap-2 px-2 text-meta text-gray sm:grid-cols-[minmax(0,1fr)_5.25rem_9rem_4.5rem]">
-            <span>title</span><span class="text-center">date</span><span class="text-right">progress</span><span class="text-right">actions</span>
+        {@const grid = data.kind === 'books' ? bookGrid : animangaGrid}
+        <div class="{grid} mb-2 text-meta text-gray">
+            <span>title</span>
+            {#if data.kind !== 'books'}<span class="text-center">score</span>{/if}
+            <span class="text-center">date</span><span class="text-right">progress</span><span class="text-right">actions</span>
         </div>
         <ul class="card-list">
             {#each data.list.items as item (item.id)}
-                <li class="surface-card relative">
-                    <details class="group" open={data.openEntry === item.id}>
-                        <summary class="grid min-h-11 cursor-pointer list-none grid-cols-[minmax(0,1fr)_4.5rem_5.5rem] items-center gap-2 py-1 pl-2 pr-[5.5rem] hover:bg-bg2 sm:grid-cols-[minmax(0,1fr)_5.25rem_9rem] [&::-webkit-details-marker]:hidden"
-                            aria-label={`Sessions for ${item.title}`}>
-                            <span class="flex min-w-0 items-center gap-2">
-                                {#if item.image}
-                                    <img src={item.image} alt="" class="h-9 w-6 shrink-0 object-cover" loading="lazy" />
-                                {:else}
-                                    <span class="flex h-9 w-6 shrink-0 items-center justify-center bg-bg2 text-gray" aria-hidden="true">
-                                        <SectionIcon class="size-4" />
-                                    </span>
-                                {/if}
-                                <span class="min-w-0">
-                                    <span class="block truncate text-secondary font-semibold" title={item.title}>{item.title}</span>
-                                    {#if item.creator}<span class="block truncate text-meta text-gray" title={item.creator}>{item.creator}</span>{/if}
-                                </span>
-                            </span>
-                            {#if item.latestSessionDate}
-                                <time datetime={item.latestSessionDate} class="text-center text-meta tabular-nums text-gray">{formatCalendarDate(item.latestSessionDate)}</time>
-                            {:else}
-                                <span class="text-center text-meta text-gray">–</span>
+                {@const page = data.list.page}
+                {@const href = `/admin/media/${data.kind}/${item.id}`}
+                {#snippet history()}
+                    {#each item.sessions as session, index (session.id)}
+                        {@const dates = `${session.startedDate ? formatCalendarDate(session.startedDate) : '-'} – ${session.finishedDate ? formatCalendarDate(session.finishedDate) : '-'}`}
+                        {@const repeat = isRepeat(session.status ?? '') || session.isReread
+                            ? data.kind === 'anime' ? 'rewatch' : 'reread'
+                            : undefined}
+                        {#snippet activities()}
+                            {#if session.activities?.length}
+                                <details>
+                                    <summary class="cursor-pointer text-meta text-gray hover:text-fg0">activities ({session.activities.length})</summary>
+                                    <ul class="mt-2 grid gap-2 text-meta">
+                                        {#each session.activities as activity (activity.id)}
+                                            <li class="flex flex-wrap gap-x-3">
+                                                <time datetime={activity.date} class="text-gray">{formatCalendarDate(activity.date)}</time>
+                                                <span>{activityText(activity, item.title)}</span>
+                                            </li>
+                                        {/each}
+                                    </ul>
+                                </details>
                             {/if}
-                            <span class="flex justify-end gap-2 items-center text-right text-meta tabular-nums text-gray">
-                                <span class={progressColor(item.status)} title={item.status || undefined}>
-                                    {#if item.progress >= 0}{item.progress}{item.total > 0 ? `/${item.total}` : ''} {section.unit}
-                                    {:else}–{/if}
-                                    {#if item.status}<span class="sr-only">, {item.status}</span>{/if}
-                                </span>
-                                <CaretDownIcon class="size-4 shrink-0 motion-safe:transition-transform group-open:rotate-180" aria-hidden="true" />
-                            </span>
-                        </summary>
-                        {#if item.sessions.length}
-                            <ul class="card-list border-t border-bg3 p-2">
-                                {#each item.sessions as session (session.id)}
-                                    <li class="bg-bg2 p-2 text-secondary">
-                                        <div class="mb-1 flex items-center justify-between gap-2">
-                                            <span class="text-meta text-gray">{mediaSessionDate(session)}</span>
-                                            <a class="action-icon size-8"
-                                                href={`/admin/media/${data.kind}/${item.id}/sessions/${session.id}?page=${data.list.page}`}
-                                                aria-label={`Edit review for ${mediaSessionDate(session)}`} title="edit review">
-                                                <PencilIcon size={15} aria-hidden="true" />
-                                            </a>
-                                        </div>
-                                        {#if session.preview}
-                                            <p class="break-words whitespace-pre-line">{session.preview}</p>
-                                        {:else}
-                                            <p class="text-meta text-gray">no review</p>
-                                        {/if}
-                                    </li>
-                                {/each}
-                            </ul>
-                        {:else}
-                            <p class="subtitle border-t border-bg3 p-2">no sessions</p>
+                        {/snippet}
+                        <MediaHistoryCard title={`session ${session.sessionNumber || item.sessions.length - index}`}
+                            score={session.rating} date={dates} {repeat} review={session.preview}
+                            progress={session.progress != null && session.progress >= 0
+                                ? { text: `${session.progress}${item.total > 0 ? `/${item.total}` : ''} ${section.unit}`, color: progressColor(session.status ?? ''), status: session.status }
+                                : undefined}
+                            activity={session.activities?.length ? activities : undefined}>
+                            {#snippet actions()}
+                                <a class="action-icon" href={`${href}/sessions/${session.id}?page=${page}`}
+                                    aria-label={`Edit session for ${mediaSessionDate(session)}`} title="edit session">
+                                    <PencilIcon size={15} aria-hidden="true" />
+                                </a>
+                                {#if data.kind !== 'books'}
+                                    <form method="POST" action={`?/deleteSession&page=${page}`}
+                                        use:enhance={confirmDelete(`Delete this session of “${item.title}” and its activities?`)}>
+                                        <input type="hidden" name="id" value={item.id} />
+                                        <input type="hidden" name="sessionId" value={session.id} />
+                                        <button type="submit" class="action-icon action-icon-danger"
+                                            aria-label={`Delete session for ${mediaSessionDate(session)}`} title="delete session">
+                                            <TrashIcon size={15} aria-hidden="true" />
+                                        </button>
+                                    </form>
+                                {/if}
+                            {/snippet}
+                        </MediaHistoryCard>
+                    {/each}
+                {/snippet}
+                <MediaListCard title={item.title} subtitle={item.creator} image={item.image} icon={SectionIcon}
+                    open={data.openEntry === item.id} label={`Sessions for ${item.title}`} {grid}
+                    entries={item.sessions.length ? history : undefined} empty="no sessions" repeat={isRepeat(item.status)}>
+                    {#snippet fields()}
+                        {#if data.kind !== 'books'}
+                            {@const mark = item.score != null && item.score > 0 ? Math.round(item.score * 100) / 100 : null}
+                            <span class="text-center text-meta tabular-nums {scoreColor(mark)}">{mark ?? '-'}</span>
                         {/if}
-                    </details>
-                    <div class="absolute right-2 top-1.5 flex gap-2">
-                        <a class="action-icon size-8" href={`/admin/media/${data.kind}/${item.id}?page=${data.list.page}`}
-                            aria-label={`Edit ${item.title}`} title="edit">
+                        {@render mediaRowFields(item.latestSessionDate, item.progress, item.total, item.status)}
+                    {/snippet}
+                    {#snippet actions()}
+                        <a class="action-icon" href={`${href}?page=${page}`} aria-label={`Edit ${item.title}`} title="edit">
                             <PencilIcon size={15} aria-hidden="true" />
                         </a>
-                        <form method="POST" action={`?/delete&page=${data.list.page}`} use:enhance={({ cancel, formData }) => {
-                            if (!confirm(`Remove “${item.title}” from the media tracker?`)) {
-                                cancel();
-                                return;
-                            }
-                            formData.set('confirmed', 'yes');
-                        }}>
+                        <form method="POST" action={`?/delete&page=${page}`}
+                            use:enhance={confirmDelete(`Remove “${item.title}” from the media tracker?`)}>
                             <input type="hidden" name="id" value={item.id} />
-                            <button type="submit" class="action-icon action-icon-danger size-8" aria-label={`Delete ${item.title}`} title="delete">
+                            <button type="submit" class="action-icon action-icon-danger" aria-label={`Delete ${item.title}`} title="delete">
                                 <TrashIcon size={15} aria-hidden="true" />
                             </button>
                         </form>
-                    </div>
-                </li>
+                    {/snippet}
+                </MediaListCard>
             {/each}
         </ul>
         {#if data.list.totalPages > 1}

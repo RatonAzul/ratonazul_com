@@ -1,6 +1,6 @@
-import { fail } from '@sveltejs/kit';
+import { fail, redirect } from '@sveltejs/kit';
 import { ApiResponseError, mediaTrackerApi } from '$lib/api/base';
-import { adminLibraryOptions, libraryEndpoint, requireLibraryKind, type LibraryPage, type LibrarySyncStatus } from '$lib/server/media/admin-library';
+import { adminLibraryOptions, librarySessionEndpoint, libraryEndpoint, requireLibraryKind, type LibraryPage, type LibrarySyncStatus } from '$lib/server/media/admin-library';
 import { positiveInteger, requireMediaAdmin } from '$lib/server/media/admin-movies';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -14,7 +14,8 @@ export const load: PageServerLoad = async ({ request, params, url, depends }) =>
         mediaTrackerApi.get<LibraryPage>(endpoint, { page: String(page) }, actor, adminLibraryOptions).catch(() => null),
         mediaTrackerApi.get<LibrarySyncStatus>(`${endpoint}/sync`, {}, actor, adminLibraryOptions).catch(() => null)
     ]);
-    return { kind, list, sync, openEntry: positiveInteger(url.searchParams.get('media') ?? '') };
+    return { kind, list, sync, sessionDeleted: url.searchParams.get('removed') === 'session',
+        openEntry: positiveInteger(url.searchParams.get('media') ?? '') };
 };
 
 type LegacyImportResult = { inserted: number; skipped: number };
@@ -62,6 +63,26 @@ export const actions = {
         } catch {
             return fail(503, { syncError: 'Unable to start the sync. Try again shortly.' });
         }
+    },
+    deleteSession: async ({ request, params, url }) => {
+        const actor = await requireMediaAdmin(request);
+        const kind = requireLibraryKind(params.kind);
+        if (kind === 'books') return fail(404, { message: 'Session deletion is not available here.' });
+        const form = await request.formData();
+        const id = positiveInteger(String(form.get('id') ?? ''));
+        const sessionId = positiveInteger(String(form.get('sessionId') ?? ''));
+        if (id === null || sessionId === null || form.get('confirmed') !== 'yes') {
+            return fail(400, { message: 'Confirm the session deletion first.' });
+        }
+        try {
+            await mediaTrackerApi.delete(librarySessionEndpoint(kind, id, sessionId), actor, adminLibraryOptions);
+        } catch (cause) {
+            if (cause instanceof ApiResponseError && cause.status === 404) {
+                return fail(404, { message: 'Session not found.' });
+            }
+            return fail(503, { message: 'Unable to remove the session. Try again.' });
+        }
+        redirect(303, `/admin/media/${kind}?page=${positiveInteger(url.searchParams.get('page') ?? '') ?? 1}&media=${id}&removed=session`);
     },
     delete: async ({ request, params }) => {
         const actor = await requireMediaAdmin(request);
