@@ -9,7 +9,7 @@
     import Body from '$lib/components/shared/Body.svelte';
     import H1WithBreadCrumb from '$lib/components/shared/H1WithBreadCrumb.svelte';
     import { formatCalendarDate } from '$lib/utils/shared/calendar';
-    import { adminMediaKinds, mediaSessionDate } from '$lib/utils/admin-media';
+    import { activityText, adminMediaKinds, isRepeat, mediaSessionDate, progressColor } from '$lib/utils/admin-media';
     import type { ActionData, PageData } from './$types';
 
     let { data, form }: { data: PageData; form: ActionData } = $props();
@@ -30,9 +30,6 @@
         };
     }
 
-    function isRepeat(status: string) {
-        return ['rewatched', 'rewatching', 'reread', 'rereading'].includes(status);
-    }
     let syncing = $derived(requestingSync || data.sync?.state === 'running');
 
     $effect(() => {
@@ -41,16 +38,6 @@
         return () => clearTimeout(timer);
     });
 
-    function activityText(activity: { status: string; start: number | null; end: number | null }, title: string) {
-        const status = activity.status;
-        const range = activity.start === null ? '' : activity.end !== null && activity.start !== activity.end
-            ? `${activity.start}–${activity.end}` : String(activity.start);
-        if (range && /^(watched|rewatched|read|reread) (episode|chapter)s?$/.test(status)) {
-            const [verb, unit] = status.split(' ');
-            return `${verb[0].toUpperCase()}${verb.slice(1)} ${unit.replace(/s$/, '')}${range.includes('–') ? 's' : ''} ${range}`;
-        }
-        return `${status.charAt(0).toUpperCase()}${status.slice(1)} ${title}`;
-    }
 
     function scoreColor(score: number | null) {
         if (score === null) return 'text-gray';
@@ -59,23 +46,6 @@
         return 'text-red';
     }
 
-    function progressColor(status: string) {
-        switch (status) {
-            case 'reading':
-            case 'rereading':
-            case 'watching':
-            case 'rewatching':
-                return 'text-yellow';
-            case 'completed':
-            case 'reread':
-            case 'rewatched':
-                return 'text-green';
-            case 'dropped':
-                return 'text-red';
-            default:
-                return 'text-gray';
-        }
-    }
 </script>
 
 {#snippet mediaRowFields(date: string, progress: number, total: number, status: string)}
@@ -195,6 +165,7 @@
                             {/if}
                         {/snippet}
                         <MediaHistoryCard title={`session ${session.sessionNumber || item.sessions.length - index}`}
+                            source={data.kind === 'books' ? undefined : session.isLegacy ? 'legacy' : 'anilist'}
                             score={session.rating} date={dates} {repeat} review={session.preview}
                             progress={session.progress != null && session.progress >= 0
                                 ? { text: `${session.progress}${item.total > 0 ? `/${item.total}` : ''} ${section.unit}`, color: progressColor(session.status ?? ''), status: session.status }

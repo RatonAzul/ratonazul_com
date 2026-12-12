@@ -13,6 +13,7 @@ function reviewTarget(params: { kind: string; id: string; sessionId: string }, u
     const page = positiveInteger(url.searchParams.get('page') ?? '') ?? 1;
     return {
         kind,
+        page,
         endpoint: librarySessionEndpoint(kind, id, sessionId),
         listHref: `/admin/media/${kind}?page=${page}&media=${id}`
     };
@@ -20,12 +21,12 @@ function reviewTarget(params: { kind: string; id: string; sessionId: string }, u
 
 export const load: PageServerLoad = async ({ request, params, url }) => {
     const actor = await requireMediaAdmin(request);
-    const { kind, endpoint, listHref } = reviewTarget(params, url);
+    const { kind, endpoint, page, listHref } = reviewTarget(params, url);
     try {
-        const result = await mediaTrackerApi.get<{ title: string; session: LibrarySession & { review: string } }>(
+        const result = await mediaTrackerApi.get<{ title: string; session: LibrarySession & { review: string }; siblings: LibrarySession[] | null }>(
             endpoint, {}, actor, adminLibraryOptions
         );
-        return { ...result, kind, listHref };
+        return { ...result, kind, page, listHref };
     } catch (cause) {
         if (cause instanceof ApiResponseError && cause.status === 404) error(404, 'Session not found.');
         error(503, 'Unable to load the session.');
@@ -33,7 +34,7 @@ export const load: PageServerLoad = async ({ request, params, url }) => {
 };
 
 export const actions = {
-    default: async ({ request, params, url }) => {
+    save: async ({ request, params, url }) => {
         const actor = await requireMediaAdmin(request);
         const { kind, endpoint, listHref } = reviewTarget(params, url);
         const form = await request.formData();
@@ -55,5 +56,33 @@ export const actions = {
             return fail(503, { message: 'Unable to save the session. Try again.', values });
         }
         redirect(303, listHref);
+    },
+    operation: async ({ request, params, url }) => {
+        const actor = await requireMediaAdmin(request);
+        const { kind, endpoint } = reviewTarget(params, url);
+        if (kind === 'books') error(404);
+        const fields = await request.formData();
+        const mode = String(fields.get('mode'));
+        const otherId = positiveInteger(String(fields.get('otherId')));
+        const activities = fields.getAll('activities').map((value) => positiveInteger(String(value)));
+        const confirm = String(fields.get('confirm') ?? '');
+        if (otherId === null || !['move', 'merge'].includes(mode) ||
+            activities.some((id) => id === null) || (mode === 'move' && activities.length === 0)) {
+            return fail(400, { message: 'Choose a session and the activities to move.' });
+        }
+        const selection = { mode, otherId, activities, confirm };
+        try {
+            const preview = await mediaTrackerApi.post<{
+                confirm: string; before: OperationRow[]; after: OperationRow[];
+            }>(endpoint + '/operation', selection, actor, adminLibraryOptions);
+            return confirm ? { success: 'Session history updated.' } : { preview, selection };
+        } catch (cause) {
+            if (cause instanceof ApiResponseError && [400, 404, 409].includes(cause.status))
+                return fail(cause.status, { message: cause.detail || 'Unable to modify these sessions.' });
+            return fail(503, { message: 'Unable to modify these sessions. Try again.' });
+        }
     }
 } satisfies Actions;
+
+export type OperationRow = { id: number; status: string; start: string | null; finish: string | null;
+    last: string | null; progress: number | null; rating: number | null; review: string | null; activities: { id: number; status: string; start: number | null; end: number | null; date: string }[] };
