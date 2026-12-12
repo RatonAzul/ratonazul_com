@@ -64,6 +64,27 @@ export const actions = {
             return fail(503, { syncError: 'Unable to start the sync. Try again shortly.' });
         }
     },
+    deleteActivity: async ({ request, params }) => {
+        const actor = await requireMediaAdmin(request);
+        const kind = requireLibraryKind(params.kind);
+        if (kind === 'books') return fail(404, { message: 'Activity deletion is not available here.' });
+        const form = await request.formData();
+        const id = positiveInteger(String(form.get('id') ?? ''));
+        const sessionId = positiveInteger(String(form.get('sessionId') ?? ''));
+        const activityId = positiveInteger(String(form.get('activityId') ?? ''));
+        if (id === null || sessionId === null || activityId === null || form.get('confirmed') !== 'yes') {
+            return fail(400, { message: 'Confirm the activity deletion first.' });
+        }
+        try {
+            await mediaTrackerApi.delete(`${librarySessionEndpoint(kind, id, sessionId)}/activities/${activityId}`, actor, adminLibraryOptions);
+            return { activityDeleted: true };
+        } catch (cause) {
+            if (cause instanceof ApiResponseError && [400, 404, 409].includes(cause.status)) {
+                return fail(cause.status, { message: cause.detail || 'Unable to remove the activity.' });
+            }
+            return fail(503, { message: 'Unable to remove the activity. Try again.' });
+        }
+    },
     deleteSession: async ({ request, params, url }) => {
         const actor = await requireMediaAdmin(request);
         const kind = requireLibraryKind(params.kind);
