@@ -15,8 +15,8 @@
     const percentage = new Intl.NumberFormat('en-GB', { useGrouping: false, style: 'percent', maximumFractionDigits: 0 });
 </script>
 
-<article class="surface-card flex min-w-0 flex-col gap-1.5 px-1.5 py-1.5 sm:px-3 lg:gap-2 lg:px-4 lg:py-3 {right ? 'border-r-4' : 'border-l-4'}"
-    style:--stats-color={`var(--${accent})`} style:border-color="var(--stats-color)">
+<article class="surface-card flex min-w-0 flex-col gap-1.5 px-1.5 py-1.5 sm:px-3 lg:gap-2 lg:px-4 lg:py-3"
+    style:--stats-color={`var(--${accent})`}>
     <div class="flex items-center gap-1 sm:gap-2 {right ? 'flex-row-reverse' : ''}">
         <h4 class="min-w-0 flex-1 truncate text-meta font-semibold sm:text-secondary lg:text-card-title" class:text-right={right} title={name} style:color="var(--stats-color)">{name}</h4>
         {#if chart}

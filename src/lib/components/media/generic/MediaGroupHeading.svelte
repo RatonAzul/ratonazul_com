@@ -5,7 +5,7 @@
     let { title, completed = false }: { title: string; completed?: boolean } = $props();
 </script>
 
-<h3 class="plain-h3 flex items-center gap-2 text-secondary {completed ? 'text-green' : 'text-yellow'}">
-    <FilledSectionIcon icon={completed ? CheckCircleIcon : PlayCircleIcon} color={completed ? 'green' : 'yellow'} compact />
+<h3 class="plain-h3 flex items-center gap-2 text-secondary text-aqua">
+    <FilledSectionIcon icon={completed ? CheckCircleIcon : PlayCircleIcon} color="aqua" compact />
     {title}
 </h3>

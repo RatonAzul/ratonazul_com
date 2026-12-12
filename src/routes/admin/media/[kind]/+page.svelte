@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { mediaRatingColor, mediaRatingText } from "$lib/utils/mediaTracker/rating";
     import { enhance } from '$app/forms';
     import { invalidate } from '$app/navigation';
     import { ArrowsClockwiseIcon, PencilIcon, TrashIcon } from 'phosphor-svelte';
@@ -40,10 +41,7 @@
 
 
     function scoreColor(score: number | null) {
-        if (score === null) return 'text-gray';
-        if (score >= 8) return 'text-green';
-        if (score > 5) return 'text-yellow';
-        return 'text-red';
+        return mediaRatingText[mediaRatingColor(score)];
     }
 
 </script>
@@ -158,20 +156,18 @@
                                         {#each session.activities as activity (activity.id)}
                                             {@const date = formatCalendarDate(activity.date)}
                                             {@const label = activityText(activity, item.title)}
-                                            <li class="flex items-center justify-between gap-2">
-                                                <div class="flex min-w-0 flex-wrap gap-x-3">
-                                                    <time datetime={activity.date} class="text-gray">{date}</time>
-                                                    <span>{label}</span>
-                                                </div>
+                                            <li class="flex flex-wrap items-center gap-x-3">
+                                                <time datetime={activity.date} class="text-gray">{date}</time>
+                                                <span>{label}</span>
                                                 {#if data.kind !== 'books' && !session.isLegacy}
-                                                    <form method="POST" action={`?/deleteActivity&page=${page}`} class="shrink-0"
+                                                    <form method="POST" action={`?/deleteActivity&page=${page}`} class="inline-flex shrink-0"
                                                         use:enhance={confirmDelete(`Delete “${label}” (${date})? It will not be imported again from AniList.`)}>
                                                         <input type="hidden" name="id" value={item.id} />
                                                         <input type="hidden" name="sessionId" value={session.id} />
                                                         <input type="hidden" name="activityId" value={activity.id} />
-                                                        <button type="submit" class="action-icon action-icon-danger"
+                                                        <button type="submit" class="inline-flex size-6 cursor-pointer items-center justify-center text-red hover:text-red-dark"
                                                             aria-label={`Delete activity: ${label} (${date})`} title="delete activity">
-                                                            <TrashIcon size={15} aria-hidden="true" />
+                                                            <TrashIcon size={14} aria-hidden="true" />
                                                         </button>
                                                     </form>
                                                 {/if}

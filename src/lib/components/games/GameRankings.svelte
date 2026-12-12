@@ -170,9 +170,8 @@
                                         {@const ownRow = Boolean(profileId && profileId === $session.data?.user.id)}
                                         {@const id = boardId(board.game, row.id)}
                                         {@const open = boardIsOpen(board.game, id)}
-                                        <li class="surface-card grid grid-cols-[1.75rem_minmax(0,1fr)_var(--ranking-points)] items-center gap-2 border-l-4
-                                            py-2 pr-3 pl-4 text-secondary tabular-nums" class:bg-bg2={ownRow}
-                                            style:border-left-color={`var(--${row.player.color})`}>
+                                        <li class="surface-card grid border-l-4 grid-cols-[1.75rem_minmax(0,1fr)_var(--ranking-points)] items-center gap-2
+                                            py-2 pr-3 pl-4 text-secondary tabular-nums" class:bg-bg2={ownRow} style:border-left-color={`var(--${row.player.color}, var(--gray))`}>
                                             <span><span class="sr-only">position </span>{row.position ?? '?'}</span>
                                             <div class="flex min-w-0 items-center gap-2">
                                                 <UserAvatar image={row.player.image} showImage={row.player.showImage} color={row.player.color} class="size-6" />
@@ -198,15 +197,15 @@
                                                     <CaretDownIcon class="size-3.5 text-gray group-hover:text-fg0 motion-safe:transition-transform {open ? 'rotate-180' : ''}" aria-hidden="true" />
                                                     <span class="whitespace-nowrap text-center">{formatPoints(row.points)}</span>
                                                 </button>
-                                                <div {id} class="col-span-3 empty:hidden">
+                                                <div {id} class="col-span-3 min-w-0 empty:hidden">
                                                     {#if open}
-                                                        <div class="flex flex-wrap justify-center gap-3 border-t border-bg3 pt-2" transition:slide={{ duration: 160 }}>
+                                                        <div class="flex flex-wrap justify-center gap-3 pt-2" transition:slide={{ duration: 160 }}>
                                                             {#if period === 'daily'}
                                                                 {#each row.attempts as entry (entry.id)}
-                                                                    <div class="flex flex-col items-center gap-1">
+                                                                    <div class="flex min-w-0 flex-col items-center gap-1">
                                                                         {#if entry.points !== null && row.attempts.length > 1}<span class="text-meta text-gray">{entry.points} pts</span>{/if}
                                                                         {#if entry.roll}
-                                                                            <RngdleRollCard roll={entry.roll} compactMetadata={compactHeadings} />
+                                                                            <RngdleRollCard roll={entry.roll} borderless compactMetadata={compactHeadings} />
                                                                         {:else if board.game === 'rngdle'}
                                                                             <p class="subtitle">roll hidden</p>
                                                                         {:else if entry.board}
@@ -236,12 +235,12 @@
                     </div>
                     {#if paginate && pageCount > 1}
                         <nav class="flex items-center justify-center gap-3 text-secondary" aria-label={`${name} ranking pages`}>
-                            <button type="button" class="action-icon size-8 disabled:opacity-50"
+                            <button type="button" class="action-icon size-8 border-0 disabled:opacity-50"
                                 disabled={page === 0} onclick={() => goToPage(board.game, page - 1)} aria-label="Previous ranking page">
                                 <CaretLeftIcon class="size-4" aria-hidden="true" />
                             </button>
                             <span class="text-gray" aria-live="polite">page {page + 1} of {pageCount}</span>
-                            <button type="button" class="action-icon size-8 disabled:opacity-50"
+                            <button type="button" class="action-icon size-8 border-0 disabled:opacity-50"
                                 disabled={page >= pageCount - 1} onclick={() => goToPage(board.game, page + 1)} aria-label="Next ranking page">
                                 <CaretRightIcon class="size-4" aria-hidden="true" />
                             </button>

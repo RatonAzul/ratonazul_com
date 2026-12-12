@@ -6,7 +6,7 @@
 
 <Body>
     <CustomH1 icon={TireIcon}>motorsport</CustomH1>
-    <a class="card-link border-purple" href="/pick-the-grid">
+    <a class="card-link" href="/pick-the-grid">
         <span class="text-purple text-body font-semibold">pick the grid</span>
         <span class="subtitle">predict race results and follow the season standings</span>
     </a>

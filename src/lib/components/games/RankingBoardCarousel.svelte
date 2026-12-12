@@ -34,7 +34,7 @@
         <div class="flex flex-wrap items-center justify-center gap-2 {isaac ? 'min-h-[4.375rem]' : 'min-h-[6.625rem]'}">
             {#each dayAttempts as attempt (attempt.id)}
                 {#if attempt.roll}
-                    <RngdleRollCard roll={attempt.roll} {compactMetadata} />
+                    <RngdleRollCard roll={attempt.roll} borderless {compactMetadata} />
                 {:else if rngdle}
                     <p class="text-meta text-gray">roll hidden</p>
                 {:else if attempt.board}

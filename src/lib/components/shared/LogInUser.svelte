@@ -16,7 +16,7 @@
     let user = $derived($session.data?.user);
     let profileColor = $derived(isProfileColor(user?.color) ? user.color : defaultProfileColor);
     let triggerClass = $derived('button h-10 ' + (user
-        ? 'gap-1 bg-bg1 px-0 py-0 text-fg0 hover:bg-bg2 sm:border-r-4'
+        ? 'gap-1 bg-bg1 px-0 py-0 text-fg0 hover:bg-bg2'
         : 'button-primary px-3'));
     let triggerLabel = $derived(user ? 'account menu' : 'sign in and settings');
     let open = $state(false);
@@ -98,15 +98,13 @@
 {#snippet accountContent()}
     {#if user}
         {@const current = user}
-        <div class="surface-card-hover relative flex items-center gap-3 p-2">
+        <div class="flex items-center gap-3 p-2">
             <UserAvatar image={user.image} showImage={user.showImage} color={profileColor} class="size-12" />
-            <div class="min-w-0 flex-1 break-words border-r-4 pe-2" style:border-right-color={'var(--' + profileColor + ')'}>
+            <div class="min-w-0 flex-1 break-words">
                 <div class="flex items-center gap-2">
-                    <a href={'/profile/' + encodeURIComponent(user.id)}
-                        class="min-w-0 text-card-title after:absolute after:inset-0" style:color={'var(--' + profileColor + ')'}
-                        onclick={() => open = false}>
+                    <p class="min-w-0 text-card-title" style:color={'var(--' + profileColor + ')'}>
                         {user.username || 'no username'}
-                    </a>
+                    </p>
                     <button type="button" class="relative z-10 inline-flex size-3 shrink-0 cursor-pointer items-center after:absolute after:inset-s-0 after:-inset-e-6 after:-inset-y-3 hover:opacity-80"
                         style:color={'var(--' + profileColor + ')'}
                         aria-label="edit profile" onclick={() => { open = false; editProfile(current); }}>
@@ -116,6 +114,9 @@
                 <p class="text-secondary text-fg0">{user.name}</p>
             </div>
         </div>
+        <a href={'/profile/' + encodeURIComponent(user.id)}
+            class="button button-secondary mt-2 min-h-8 border-0 px-3 py-1 text-meta"
+            onclick={() => open = false}>go to profile</a>
     {:else}
         <button type="button" class="button button-primary"
             onclick={() => authClient.signIn.social({ provider: 'google', callbackURL: page.url.href })}>
@@ -134,13 +135,12 @@
 {/snippet}
 
 {#if mobile}
-    <MobileMenu bind:open title="account" label={triggerLabel} {triggerClass} trigger={accountTrigger}>
+    <MobileMenu bind:open borderlessClose title="account" label={triggerLabel} {triggerClass} trigger={accountTrigger}>
         {@render accountContent()}
     </MobileMenu>
 {:else}
     <Popover.Root bind:open>
-        <Popover.Trigger class={triggerClass} aria-label={triggerLabel}
-            style={user ? 'border-right-color: var(--' + profileColor + ')' : undefined}>
+        <Popover.Trigger class={triggerClass} aria-label={triggerLabel}>
             {@render accountTrigger()}
         </Popover.Trigger>
         <Popover.Portal>

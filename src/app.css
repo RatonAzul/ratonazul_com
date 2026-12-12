@@ -61,12 +61,16 @@
     @apply bg-bg1;
   }
 
+  :is(.surface-card, .surface-card-hover, .card-link, .list-row, .card-frame):not(:where([data-legacy-surfaces] *)) {
+    @apply border border-bg3;
+  }
+
   .surface-card-hover:hover, .surface-card-hover:focus-visible, .card-link:hover, .card-link:focus-visible {
     @apply bg-bg2;
   }
 
   .card-link {
-    @apply flex flex-col gap-1 border-l-4 p-4;
+    @apply flex flex-col gap-1 p-4;
   }
 
   .surface-list {
@@ -121,6 +125,10 @@
     @apply border-blue font-bold text-fg0;
   }
 
+  :is(.button, .action-icon):not(:where(.button-quiet, .bg-transparent, [data-legacy-surfaces] *)) {
+    @apply border border-bg3;
+  }
+
   .button, .action-icon {
     @apply inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 text-secondary font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
   }
@@ -130,7 +138,7 @@
   }
 
   .button-primary {
-    @apply bg-green text-bg0 enabled:hover:bg-green-dark;
+    @apply border-green bg-green text-bg0 enabled:hover:bg-green-dark;
   }
 
   .button-secondary {
@@ -141,16 +149,24 @@
     @apply text-gray hover:bg-bg2 hover:text-fg0;
   }
 
+  .notification-bell-trigger {
+    @apply border-0 bg-transparent text-gray;
+  }
+
+  .notification-bell-trigger:hover svg {
+    @apply text-fg0;
+  }
+
   .button-accent {
-    @apply bg-blue text-bg0 enabled:hover:bg-blue-dark;
+    @apply border-blue bg-blue text-bg0 enabled:hover:bg-blue-dark;
   }
 
   .button-warning {
-    @apply bg-yellow text-bg0 enabled:hover:bg-yellow-dark;
+    @apply border-yellow bg-yellow text-bg0 enabled:hover:bg-yellow-dark;
   }
 
   .button-danger {
-    @apply bg-red text-bg0 enabled:hover:bg-red-dark;
+    @apply border-red bg-red text-bg0 enabled:hover:bg-red-dark;
   }
 
   .action-icon {
@@ -158,7 +174,34 @@
   }
 
   .action-icon-danger {
-    @apply bg-red text-bg0 hover:bg-red-dark;
+    @apply border-red bg-red text-bg0 hover:bg-red-dark;
+  }
+
+  :is(.button, .action-icon).bg-green { @apply border-green; }
+  :is(.button, .action-icon).bg-red { @apply border-red; }
+  :is(.button, .action-icon).bg-blue { @apply border-blue; }
+  :is(.button, .action-icon).bg-yellow { @apply border-yellow; }
+  :is(.button, .action-icon).bg-aqua { @apply border-aqua; }
+  :is(.button, .action-icon).bg-purple { @apply border-purple; }
+  :is(.button, .action-icon).bg-orange { @apply border-orange; }
+  :is(.button, .action-icon).bg-gray { @apply border-gray; }
+
+  /* Keep the semantic hue, but well below the saturation of the fill and labels. */
+  [data-section="games"] :is(.button-primary, .border-green) { --game-border-color: var(--green); }
+  [data-section="games"] :is(.button-accent, .border-blue) { --game-border-color: var(--blue); }
+  [data-section="games"] :is(.button-warning, .border-yellow) { --game-border-color: var(--yellow); }
+  [data-section="games"] :is(.button-danger, .action-icon-danger, .border-red) { --game-border-color: var(--red); }
+  [data-section="games"] :is(.button-primary, .button-accent, .button-warning, .button-danger, .action-icon-danger, .game-tint-border) {
+    border-color: color-mix(in srgb, var(--game-border-color) 35%, var(--bg0));
+  }
+  /* Explicit accent borders use the same tint instead of the full-color utility. */
+  .game-tint-border { border-color: color-mix(in srgb, var(--game-border-color) 35%, var(--bg0)); }
+
+  [data-section="admin"] .action-icon:is(.action-icon-danger, [aria-label^="edit " i], [aria-label^="delete " i]) {
+    @apply size-8;
+  }
+  [data-section="admin"] .action-icon:is([aria-label^="edit activity" i], [aria-label^="delete activity" i]) {
+    @apply size-6;
   }
 
   .dialog-backdrop {

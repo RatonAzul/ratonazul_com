@@ -1,7 +1,6 @@
 <script lang="ts">
     import { Select } from 'bits-ui';
     import { CaretDownIcon, CheckIcon } from 'phosphor-svelte';
-    import { defaultProfileColor, isProfileColor } from '$lib/utils/profile-colors';
     import UserSelectLabel, { type SelectableUser } from '$lib/components/shared/UserSelectLabel.svelte';
     import UserAvatar from '$lib/components/shared/UserAvatar.svelte';
 
@@ -17,18 +16,14 @@
         pointsLabel?: string;
     } = $props();
 
-    function accent(user: SelectableUser) {
-        return isProfileColor(user.color) ? user.color : defaultProfileColor;
-    }
-
     let card = $state<HTMLDivElement>();
     let name = $derived(player.username || player.name);
     let profile = $derived(profileId === undefined ? player.id : profileId);
 </script>
 
 <Select.Root type="single" value={player.id} allowDeselect={false} onValueChange={selectPlayer}>
-    <div class="surface-card flex min-w-0 items-stretch gap-1 sm:gap-2 {right ? 'flex-row-reverse border-r-4' : 'border-l-4'}"
-        style:border-color={color} style:color style:background-color={backgroundColor} bind:this={card}>
+    <div class="game-tint-border surface-card flex min-w-0 items-stretch gap-1 sm:gap-2 {right ? 'flex-row-reverse' : ''}"
+        style:color style:--game-border-color={color} style:background-color={backgroundColor} bind:this={card}>
         <div class="flex min-w-0 flex-1 items-center gap-1 sm:gap-2 {right ? 'flex-row-reverse pr-1 sm:pr-2' : 'pl-1 sm:pl-2'}">
             {#snippet avatar()}
                 <UserAvatar image={player.image} showImage={player.showImage} color={player.color} class="my-1 size-8 sm:size-12" />
@@ -56,8 +51,7 @@
         <Select.Content class="menu-panel z-30 min-w-(--bits-select-anchor-width)" sideOffset={4} customAnchor={card} align={right ? 'end' : 'start'}>
             <Select.Viewport class="max-h-60 overflow-y-auto">
                 {#each options as option (option.id)}
-                    <Select.Item class="menu-item justify-between {right ? 'flex-row-reverse border-r-4' : 'border-l-4'}" value={option.id} label={option.username || option.name}
-                        style={`border-color: var(--${accent(option)})`}>
+                    <Select.Item class="menu-item justify-between {right ? 'flex-row-reverse' : ''}" value={option.id} label={option.username || option.name}>
                         {#snippet children({ selected })}
                             <UserSelectLabel user={option} {right} />
                             {#if selected}<CheckIcon class="size-4 shrink-0" aria-hidden="true" />{/if}
