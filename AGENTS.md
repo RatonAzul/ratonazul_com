@@ -291,3 +291,9 @@ account data. The bell and
 profile share a session-scoped query to `/api/notifications`. Theme and CRT
 settings keep using the existing browser preferences. See DEVELOPMENT.md
 for the migrations, Pick the Grid scheduler, and optional VAPID configuration.
+
+## Legacy media imports
+
+The anime and manga admin library pages forward validated CSV uploads to the
+Media Tracker legacy import endpoint using the signed-in admin's service JWT.
+Books use a separate flow and do not display this form.

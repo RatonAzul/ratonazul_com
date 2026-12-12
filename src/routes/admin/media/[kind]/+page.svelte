@@ -12,6 +12,7 @@
     let section = $derived(adminMediaKinds[data.kind]);
     let SectionIcon = $derived(section.icon);
     let requestingSync = $state(false);
+    let importingLegacy = $state(false);
     let syncing = $derived(requestingSync || data.sync?.state === 'running');
 
     $effect(() => {
@@ -69,6 +70,36 @@
             <p class="form-feedback text-red" role="alert">sync failed. try again shortly.</p>
         {/if}
     </form>
+
+    {#if data.kind !== 'books'}
+        <section class="surface-card mb-4 p-3" aria-labelledby="legacy-import-heading">
+            <h2 id="legacy-import-heading" class="form-label">import legacy sessions</h2>
+            <form method="POST" action={`?/importLegacy${data.list ? `&page=${data.list.page}` : ''}`}
+                enctype="multipart/form-data" class="mt-2 flex flex-wrap items-end gap-3"
+                use:enhance={() => {
+                    importingLegacy = true;
+                    return async ({ update }) => {
+                        try { await update({ reset: false }); }
+                        finally { importingLegacy = false; }
+                    };
+                }}>
+                <label class="form-label flex min-w-0 flex-col gap-1">
+                    legacy {data.kind} CSV
+                    <input type="file" name="csv" accept=".csv,text/csv" class="form-field max-w-full" required />
+                </label>
+                <button type="submit" class="button button-secondary" disabled={importingLegacy}>
+                    {importingLegacy ? 'importing…' : 'import CSV'}
+                </button>
+            </form>
+            {#if form?.importError}
+                <p class="form-feedback mt-2 text-red" role="alert">{form.importError}</p>
+            {:else if form?.importedLegacy}
+                <p class="form-feedback mt-2 text-green" role="status">
+                    {form.importedLegacy.inserted} imported · {form.importedLegacy.skipped} duplicates skipped
+                </p>
+            {/if}
+        </section>
+    {/if}
 
     {#if form?.message}<p class="form-feedback mb-3 text-red" role="alert">{form.message}</p>{/if}
     {#if form?.deleted}<p class="form-feedback mb-3 text-green" role="status">entry removed</p>{/if}

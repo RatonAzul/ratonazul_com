@@ -17,7 +17,42 @@ export const load: PageServerLoad = async ({ request, params, url, depends }) =>
     return { kind, list, sync, openEntry: positiveInteger(url.searchParams.get('media') ?? '') };
 };
 
+type LegacyImportResult = { inserted: number; skipped: number };
+
 export const actions = {
+    importLegacy: async ({ request, params }) => {
+        const actor = await requireMediaAdmin(request);
+        const kind = requireLibraryKind(params.kind);
+        if (kind === 'books') {
+            return fail(404, { importError: 'Legacy import is only available for anime and manga.' });
+        }
+
+        const file = (await request.formData()).get('csv');
+        if (!(file instanceof File) || !file.size) {
+            return fail(400, { importError: 'Choose your legacy CSV file.' });
+        }
+        if (file.size > 1024 * 1024) {
+            return fail(413, { importError: 'Choose a CSV file up to 1 MiB.' });
+        }
+        let csv: string;
+        try {
+            csv = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+        } catch {
+            return fail(400, { importError: 'The CSV must be encoded as UTF-8.' });
+        }
+        try {
+            const result = await mediaTrackerApi.post<LegacyImportResult>(
+                `${libraryEndpoint(kind)}/legacy/import`, { csv }, actor,
+                { ...adminLibraryOptions, signal: AbortSignal.timeout(63_000) }
+            );
+            return { importedLegacy: result };
+        } catch (cause) {
+            if (cause instanceof ApiResponseError && [400, 413, 502].includes(cause.status)) {
+                return fail(cause.status, { importError: cause.detail || 'Unable to import this CSV.' });
+            }
+            return fail(503, { importError: 'Unable to import legacy sessions. Try again shortly.' });
+        }
+    },
     sync: async ({ request, params }) => {
         const actor = await requireMediaAdmin(request);
         const kind = requireLibraryKind(params.kind);
