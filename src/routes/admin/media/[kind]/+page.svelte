@@ -125,6 +125,7 @@
         <SectionSeparator />
         <CustomH2 class="mb-3">{data.kind} list</CustomH2>
     {/if}
+    {#if form?.activityDeleted}<p class="form-feedback mb-3 text-green" role="status">activity removed</p>{/if}
     {#if data.sessionDeleted}<p class="form-feedback mb-3 text-green" role="status">session removed</p>{/if}
     {#if form?.message}<p class="form-feedback mb-3 text-red" role="alert">{form.message}</p>{/if}
     {#if form?.deleted}<p class="form-feedback mb-3 text-green" role="status">entry removed</p>{/if}
@@ -155,9 +156,25 @@
                                     <summary class="cursor-pointer text-meta text-gray hover:text-fg0">activities ({session.activities.length})</summary>
                                     <ul class="mt-2 grid gap-2 text-meta">
                                         {#each session.activities as activity (activity.id)}
-                                            <li class="flex flex-wrap gap-x-3">
-                                                <time datetime={activity.date} class="text-gray">{formatCalendarDate(activity.date)}</time>
-                                                <span>{activityText(activity, item.title)}</span>
+                                            {@const date = formatCalendarDate(activity.date)}
+                                            {@const label = activityText(activity, item.title)}
+                                            <li class="flex items-center justify-between gap-2">
+                                                <div class="flex min-w-0 flex-wrap gap-x-3">
+                                                    <time datetime={activity.date} class="text-gray">{date}</time>
+                                                    <span>{label}</span>
+                                                </div>
+                                                {#if data.kind !== 'books' && !session.isLegacy}
+                                                    <form method="POST" action={`?/deleteActivity&page=${page}`} class="shrink-0"
+                                                        use:enhance={confirmDelete(`Delete “${label}” (${date})? It will not be imported again from AniList.`)}>
+                                                        <input type="hidden" name="id" value={item.id} />
+                                                        <input type="hidden" name="sessionId" value={session.id} />
+                                                        <input type="hidden" name="activityId" value={activity.id} />
+                                                        <button type="submit" class="action-icon action-icon-danger"
+                                                            aria-label={`Delete activity: ${label} (${date})`} title="delete activity">
+                                                            <TrashIcon size={15} aria-hidden="true" />
+                                                        </button>
+                                                    </form>
+                                                {/if}
                                             </li>
                                         {/each}
                                     </ul>
