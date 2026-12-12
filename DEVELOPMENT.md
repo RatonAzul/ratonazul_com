@@ -160,3 +160,10 @@ key pair stable for existing subscriptions. Browser alerts require a secure
 origin, permission on each device and, on iPhone and iPad, opening the site
 from the Home Screen. Localhost can be used for desktop testing. The in-site
 inbox works without VAPID configuration.
+
+## Legacy anime and manga CSVs
+
+As a signed-in admin, open `/admin/media/anime` or `/admin/media/manga`,
+choose the matching legacy CSV (up to 1 MiB), and submit the import. The
+form reports new sessions and skipped duplicates. It uses the Media Tracker
+service's `manageMedia` authorization. Nothing is imported on page load.
