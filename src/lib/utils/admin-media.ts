@@ -22,3 +22,8 @@ export function mediaSessionDate({ startedDate, finishedDate, activityDate }: {
     const date = finishedDate || startedDate || activityDate;
     return date ? formatCalendarDate(date) : 'date unknown';
 }
+
+export const animangaSessionStatuses = {
+    anime: ['watching', 'rewatching', 'completed', 'rewatched', 'paused', 'dropped'],
+    manga: ['reading', 'rereading', 'completed', 'reread', 'paused', 'dropped']
+};

@@ -15,7 +15,7 @@ export type AdminMoviePage = {
     items: {
         movie: AdminMovie;
         latestReviewDate: string;
-        reviews: { id: number; rating: number | null; isRewatch: boolean; preview: string }[];
+        reviews: { id: number; rating: number | null; isRewatch: boolean; watchedDate: string; preview: string }[];
     }[];
     page: number;
     totalPages: number;

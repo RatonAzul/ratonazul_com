@@ -27,15 +27,30 @@ export const actions = {
         if (id === null) error(404, 'Media entry not found.');
         const form = await request.formData();
         const field = (name: string) => String(form.get(name) ?? '').trim();
-        const values = { title: field('title'), creator: field('creator'), image: field('image'), progress: field('progress'), total: field('total') };
+        const values = {
+            title: field('title'), creator: field('creator'), image: field('image'), progress: field('progress'),
+            total: field('total'), score: field('score'), repeat: field('repeat')
+        };
         const progress = values.progress === '' ? null : Number(values.progress);
         const total = values.total === '' ? null : Number(values.total);
-        if (!values.title || (progress !== null && (!Number.isInteger(progress) || progress < 0)) ||
-            (total !== null && (!Number.isInteger(total) || total < 1))) {
+        const score = values.score === '' ? null : Number(values.score);
+        const repeat = values.repeat === '' ? null : Number(values.repeat);
+        if (kind !== 'books' && (progress === null || !Number.isInteger(progress) || progress < 0 || progress > 1000000 ||
+            score === null || !Number.isFinite(score) || score < 0 || score > 10 ||
+            repeat === null || !Number.isInteger(repeat) || repeat < 0 || repeat > 1000000)) {
+            return fail(400, { values, message: 'Enter valid progress, score (0–10), and repeats.' });
+        }
+        if (kind === 'books' && (!values.title || (progress !== null && (!Number.isInteger(progress) || progress < 0)) ||
+            (total !== null && (!Number.isInteger(total) || total < 1)))) {
             return fail(400, { values, message: 'Enter a title and valid progress numbers.' });
         }
         try {
-            await mediaTrackerApi.put(libraryEndpoint(kind, id), { ...values, progress, total }, actor, adminLibraryOptions);
+            const endpoint = libraryEndpoint(kind, id);
+            await mediaTrackerApi.put(
+                kind === 'books' ? endpoint : `${endpoint}/user-data`,
+                kind === 'books' ? { ...values, progress, total } : { progress, score, repeat },
+                actor, adminLibraryOptions
+            );
         } catch (cause) {
             if (cause instanceof ApiResponseError && [400, 404].includes(cause.status)) {
                 return fail(cause.status, { values, message: cause.detail || 'Check the media details and try again.' });

@@ -14,7 +14,11 @@ export function requireLibraryKind(kind: string) {
 
 export type LibrarySyncStatus = { state: 'idle' | 'running' | 'succeeded' | 'failed' };
 
+export type LibraryActivity = { id: number; status: string; date: string; start: number | null; end: number | null };
+
 export type LibraryEntry = {
+    score?: number;
+    repeat?: number;
     id: number;
     title: string;
     creator: string;
@@ -24,6 +28,9 @@ export type LibraryEntry = {
 };
 
 export type LibrarySession = {
+    status?: string;
+    rating?: number;
+    progress?: number;
     id: number;
     startedDate: string;
     finishedDate: string;
@@ -34,4 +41,4 @@ export function librarySessionEndpoint(kind: AdminMediaKind, id: number, session
     return `${libraryEndpoint(kind, id)}/sessions/${sessionId}`;
 }
 
-export type LibraryPage = { items: (LibraryEntry & { latestSessionDate: string; status: string; sessions: (LibrarySession & { preview: string })[] })[]; page: number; totalPages: number };
+export type LibraryPage = { items: (LibraryEntry & { latestSessionDate: string; status: string; sessions: (LibrarySession & { preview: string; sessionNumber?: number; isReread?: boolean; activities?: LibraryActivity[] })[] })[]; page: number; totalPages: number };
