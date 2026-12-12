@@ -1,11 +1,12 @@
 <script lang="ts">
     import { RepeatIcon } from 'phosphor-svelte';
+    import SessionSource from './SessionSource.svelte';
     import Score from '$lib/components/media/generic/Score.svelte';
     import type { Snippet } from 'svelte';
 
-    let { title, score, date, repeat, review, actions, activity, progress }: {
-        title?: string; score?: number | null; date: string; repeat?: 'rewatch' | 'reread';
-        review?: string; progress?: { text: string; color: string; status?: string }; actions: Snippet; activity?: Snippet;
+    let { title, source, score, date, repeat, review, actions, activity, progress }: {
+        title?: string; source?: 'anilist' | 'legacy'; score?: number | null; date: string; repeat?: 'rewatch' | 'reread';
+        review?: string; progress?: { text: string; color: string; status?: string }; actions?: Snippet; activity?: Snippet;
     } = $props();
 
     let rating = $derived(score != null && score > 0 ? Math.round(score * 100) / 100 : null);
@@ -15,8 +16,11 @@
     <div class="flex items-start justify-between gap-2 p-2">
         <div class="min-w-0 space-y-1">
             {#if title}
-                <p class="flex flex-wrap items-baseline gap-x-3">
-                    <span class="compact-media-title font-semibold">{title}</span>
+                <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <span class="inline-flex min-w-0 items-center gap-2">
+                        {#if source}<SessionSource legacy={source === 'legacy'} />{/if}
+                        <span class="compact-media-title font-semibold">{title}</span>
+                    </span>
                     {#if progress}<span class="text-meta tabular-nums {progress.color}" title={progress.status}>{progress.text}</span>{/if}
                 </p>
             {/if}
@@ -37,7 +41,7 @@
                 {/if}
             </p>
         </div>
-        <div class="flex shrink-0 gap-1">{@render actions()}</div>
+        {#if actions}<div class="flex shrink-0 gap-1">{@render actions()}</div>{/if}
     </div>
     <div class="border-t border-bg3 p-2">
         {#if review}<p class="break-words whitespace-pre-line">{review}</p>

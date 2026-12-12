@@ -28,6 +28,9 @@ export type LibraryEntry = {
 };
 
 export type LibrarySession = {
+    isLegacy?: boolean;
+    sessionNumber?: number;
+    activities?: LibraryActivity[];
     status?: string;
     rating?: number;
     progress?: number;

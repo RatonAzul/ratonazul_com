@@ -27,3 +27,37 @@ export const animangaSessionStatuses = {
     anime: ['watching', 'rewatching', 'completed', 'rewatched', 'paused', 'dropped'],
     manga: ['reading', 'rereading', 'completed', 'reread', 'paused', 'dropped']
 };
+
+
+export function isRepeat(status: string) {
+    return ['rewatched', 'rewatching', 'reread', 'rereading'].includes(status);
+}
+
+export function activityText(activity: { status: string; start: number | null; end: number | null }, title: string) {
+    const status = activity.status;
+    const range = activity.start === null ? '' : activity.end !== null && activity.start !== activity.end
+        ? `${activity.start}–${activity.end}` : String(activity.start);
+    if (range && /^(watched|rewatched|read|reread) (episode|chapter)s?$/.test(status)) {
+        const [verb, unit] = status.split(' ');
+        return `${verb[0].toUpperCase()}${verb.slice(1)} ${unit.replace(/s$/, '')}${range.includes('–') ? 's' : ''} ${range}`;
+    }
+    return `${status.charAt(0).toUpperCase()}${status.slice(1)} ${title}`;
+}
+
+export function progressColor(status: string) {
+    switch (status) {
+        case 'reading':
+        case 'rereading':
+        case 'watching':
+        case 'rewatching':
+            return 'text-yellow';
+        case 'completed':
+        case 'reread':
+        case 'rewatched':
+            return 'text-green';
+        case 'dropped':
+            return 'text-red';
+        default:
+            return 'text-gray';
+    }
+}
